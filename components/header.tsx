@@ -77,7 +77,6 @@ export default function Header() {
     {
       name: 'AI Resume Suite',
       subItems: [
-        { name: 'AI Portfolio Builder', href: '/portfolio-builder', icon: Globe, badge: '8 Templates' },
         { name: 'AI Salary Predictor', href: '/global-salary-predictor', icon: DollarSign, badge: 'Live Data' },
         { name: 'AI Skill Gap Analyzer', href: '/skill-gap-analyzer', icon: Target, badge: 'Skill Audit' },
         { name: 'AI Resume Builder', href: '/resume-builder', icon: FileText, badge: '15 Templates' },
@@ -88,6 +87,7 @@ export default function Header() {
     {
       name: 'Profile Optimizers',
       subItems: [
+        { name: 'AI Portfolio Builder', href: '/portfolio-builder', icon: Globe, badge: '8 Templates' },
         { name: 'LinkedIn Optimizer', href: '/linkedin', icon: Linkedin, badge: 'Recruiter SEO' },
         { name: 'GitHub Optimizer', href: '/github', icon: Github, badge: 'Engineering' },
       ],
