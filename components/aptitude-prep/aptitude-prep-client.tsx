@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react'
 import {
+  APTITUDE_DAILY_ROADMAP,
   APTITUDE_ROADMAP,
   APTITUDE_TOPICS,
   AptitudePillarId,
@@ -45,6 +46,9 @@ export default function AptitudePrepClient() {
   const [pillarFilter, setPillarFilter] = useState<'all' | AptitudePillarId>('all')
   const [difficulty, setDifficulty] = useState<AptitudeDifficulty>('intermediate')
   const [completedWeeks, setCompletedWeeks] = useState<number[]>([])
+  const [completedDays, setCompletedDays] = useState<number[]>([])
+  const [roadmapView, setRoadmapView] = useState<'weekly' | 'daily'>('daily')
+  const [roadmapWeekFilter, setRoadmapWeekFilter] = useState<number | 'all'>('all')
   const [topicSearch, setTopicSearch] = useState<string>('')
 
   // Unlimited Practice Configuration (98 Topics × 7 Difficulties × 6 Modes × 8 Question Types)
@@ -1220,55 +1224,161 @@ export default function AptitudePrepClient() {
           </div>
         )}
 
-        {/* TAB 4: 6-WEEK ROADMAP */}
+        {/* TAB 4: 6-WEEK & 42-DAY PER-DAY ROADMAP */}
         {activeTab === 'roadmap' && (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {APTITUDE_ROADMAP.map((item) => {
-              const done = completedWeeks.includes(item.week)
-              return (
-                <div
-                  key={item.week}
-                  className={`rounded-2xl p-5 border flex flex-col justify-between space-y-3 transition-all ${
-                    done
-                      ? 'bg-emerald-500/10 border-emerald-400/35'
-                      : 'bg-[#0C162B]/90 border-blue-500/20'
+          <div className="space-y-4">
+            {/* View Switcher: 42-Day Per-Day Plan vs 6-Week Overview */}
+            <div className="rounded-2xl bg-[#0C162B]/90 border border-blue-500/20 p-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setRoadmapView('daily')}
+                  className={`px-4 py-2 rounded-xl text-xs font-bold border transition-all ${
+                    roadmapView === 'daily'
+                      ? 'bg-gradient-to-r from-[#4D48E6] to-[#2662EB] text-white border-transparent'
+                      : 'bg-[#111D34] text-slate-300 border-blue-500/20 hover:border-blue-400/40'
                   }`}
                 >
-                  <div className="space-y-2.5">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-mono font-bold px-2.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">
-                        Week {item.week} · {item.pillarFocus}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => toggleWeek(item.week)}
-                        className={`inline-flex items-center gap-1 text-xs font-semibold ${
-                          done ? 'text-emerald-300' : 'text-slate-400 hover:text-white'
-                        }`}
-                      >
-                        <CheckCircle2 className="w-4 h-4" /> {done ? 'Done' : 'Mark Done'}
-                      </button>
-                    </div>
-                    <h3 className="text-sm font-bold text-white">{item.title}</h3>
-                    <div className="flex flex-wrap gap-1.5">
-                      {item.topics.map((t) => (
-                        <span key={t} className="text-[10px] px-2 py-0.5 rounded-full bg-[#111D34] text-sky-300 border border-blue-500/20">
-                          {t}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                  <div className="pt-2 border-t border-blue-500/15 space-y-1 text-[11px]">
-                    <div className="text-slate-300">
-                      <strong className="text-sky-300">Daily Target:</strong> {item.dailyTarget}
-                    </div>
-                    <div className="text-slate-300">
-                      <strong className="text-emerald-300">Milestone:</strong> {item.milestone}
-                    </div>
-                  </div>
+                  Per-Day Roadmap (42 Days · {completedDays.length}/42)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRoadmapView('weekly')}
+                  className={`px-4 py-2 rounded-xl text-xs font-bold border transition-all ${
+                    roadmapView === 'weekly'
+                      ? 'bg-gradient-to-r from-[#4D48E6] to-[#2662EB] text-white border-transparent'
+                      : 'bg-[#111D34] text-slate-300 border-blue-500/20 hover:border-blue-400/40'
+                  }`}
+                >
+                  6-Week Overview ({completedWeeks.length}/{APTITUDE_ROADMAP.length})
+                </button>
+              </div>
+
+              {roadmapView === 'daily' && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {(['all', 1, 2, 3, 4, 5, 6] as const).map((wk) => (
+                    <button
+                      key={String(wk)}
+                      type="button"
+                      onClick={() => setRoadmapWeekFilter(wk)}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-all ${
+                        roadmapWeekFilter === wk
+                          ? 'bg-blue-600/35 border-blue-400 text-white'
+                          : 'bg-[#111D34] text-slate-300 border-blue-500/20'
+                      }`}
+                    >
+                      {wk === 'all' ? 'All 42 Days' : `Week ${wk}`}
+                    </button>
+                  ))}
                 </div>
-              )
-            })}
+              )}
+            </div>
+
+            {roadmapView === 'daily' ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {APTITUDE_DAILY_ROADMAP.filter((d) =>
+                  roadmapWeekFilter === 'all' ? true : d.week === roadmapWeekFilter
+                ).map((item) => {
+                  const done = completedDays.includes(item.day)
+                  return (
+                    <div
+                      key={item.day}
+                      className={`rounded-2xl p-4 border flex flex-col justify-between space-y-3 transition-all ${
+                        done
+                          ? 'bg-emerald-500/10 border-emerald-400/35'
+                          : 'bg-[#0C162B]/90 border-blue-500/20'
+                      }`}
+                    >
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11px] font-mono font-bold px-2.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">
+                            Day {item.day} · Week {item.week}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setCompletedDays((prev) =>
+                                prev.includes(item.day)
+                                  ? prev.filter((d) => d !== item.day)
+                                  : [...prev, item.day]
+                              )
+                            }
+                            className={`inline-flex items-center gap-1 text-xs font-semibold ${
+                              done ? 'text-emerald-300' : 'text-slate-400 hover:text-white'
+                            }`}
+                          >
+                            <CheckCircle2 className="w-4 h-4" /> {done ? 'Done' : 'Mark Done'}
+                          </button>
+                        </div>
+                        <div className="text-[11px] font-semibold text-sky-300">{item.pillarFocus}</div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {item.topics.map((t) => (
+                            <span
+                              key={t}
+                              className="text-[10px] px-2 py-0.5 rounded-full bg-[#111D34] text-white border border-blue-500/20"
+                            >
+                              {t}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                      <p className="text-[11px] text-slate-300 pt-2 border-t border-blue-500/15 leading-relaxed">
+                        {item.task}
+                      </p>
+                    </div>
+                  )
+                })}
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {APTITUDE_ROADMAP.map((item) => {
+                  const done = completedWeeks.includes(item.week)
+                  return (
+                    <div
+                      key={item.week}
+                      className={`rounded-2xl p-5 border flex flex-col justify-between space-y-3 transition-all ${
+                        done
+                          ? 'bg-emerald-500/10 border-emerald-400/35'
+                          : 'bg-[#0C162B]/90 border-blue-500/20'
+                      }`}
+                    >
+                      <div className="space-y-2.5">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[11px] font-mono font-bold px-2.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">
+                            Week {item.week} · {item.pillarFocus}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => toggleWeek(item.week)}
+                            className={`inline-flex items-center gap-1 text-xs font-semibold ${
+                              done ? 'text-emerald-300' : 'text-slate-400 hover:text-white'
+                            }`}
+                          >
+                            <CheckCircle2 className="w-4 h-4" /> {done ? 'Done' : 'Mark Done'}
+                          </button>
+                        </div>
+                        <h3 className="text-sm font-bold text-white">{item.title}</h3>
+                        <div className="flex flex-wrap gap-1.5">
+                          {item.topics.map((t) => (
+                            <span key={t} className="text-[10px] px-2 py-0.5 rounded-full bg-[#111D34] text-sky-300 border border-blue-500/20">
+                              {t}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                      <div className="pt-2 border-t border-blue-500/15 space-y-1 text-[11px]">
+                        <div className="text-slate-300">
+                          <strong className="text-sky-300">Daily Target:</strong> {item.dailyTarget}
+                        </div>
+                        <div className="text-slate-300">
+                          <strong className="text-emerald-300">Milestone:</strong> {item.milestone}
+                        </div>
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            )}
           </div>
         )}
       </div>

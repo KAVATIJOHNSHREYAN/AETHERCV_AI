@@ -510,3 +510,38 @@ export const APTITUDE_ROADMAP: RoadmapWeek[] = [
     milestone: 'Consistently score 85th+ percentile across Quant, Reasoning & Verbal under 59s/question pressure.',
   },
 ]
+
+export interface RoadmapDay {
+  day: number
+  week: number
+  pillarFocus: string
+  topics: string[]
+  task: string
+}
+
+export const APTITUDE_DAILY_ROADMAP: RoadmapDay[] = APTITUDE_ROADMAP.flatMap((weekItem) => {
+  const daysPerWeek = 7
+  const topics = weekItem.topics
+  const perDay = Math.max(1, Math.ceil(topics.length / 6)) // Days 1-6 cover topics, Day 7 is Weekly Mock & Revision
+  return Array.from({ length: daysPerWeek }, (_, i) => {
+    const dayNum = (weekItem.week - 1) * 7 + (i + 1)
+    if (i === 6) {
+      return {
+        day: dayNum,
+        week: weekItem.week,
+        pillarFocus: weekItem.pillarFocus,
+        topics: ['Weekly Revision', 'Timed 59s Sectional Mock', 'Weak Topic Drill'],
+        task: `Day ${dayNum} (Week ${weekItem.week} Review): Revise all Week ${weekItem.week} formulas, take a 20-question timed mock, and log weak topics.`,
+      }
+    }
+    const slice = topics.slice(i * perDay, (i + 1) * perDay)
+    const dayTopics = slice.length > 0 ? slice : [topics[i % topics.length]]
+    return {
+      day: dayNum,
+      week: weekItem.week,
+      pillarFocus: weekItem.pillarFocus,
+      topics: dayTopics,
+      task: `Learn shortcut tricks for ${dayTopics.join(', ')} → solve 25 timed questions (Beginner → Company Level).`,
+    }
+  })
+})
