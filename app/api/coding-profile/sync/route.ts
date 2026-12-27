@@ -20,16 +20,22 @@ function mapTagToTopic(tag: string): DsaTopicId | null {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json()
-    const leetcodeHandle = (body.leetcodeHandle || '').trim()
-    const codeforcesHandle = (body.codeforcesHandle || '').trim()
-    const codechefHandle = (body.codechefHandle || '').trim()
+    const rawLc = (body.leetcodeHandle || '').trim()
+    const rawCf = (body.codeforcesHandle || '').trim()
+    const rawCc = (body.codechefHandle || '').trim()
 
-    if (!leetcodeHandle && !codeforcesHandle && !codechefHandle) {
+    const primaryHandle = rawLc || rawCf || rawCc
+    if (!primaryHandle) {
       return NextResponse.json(
         { error: 'Provide at least a LeetCode, Codeforces, or CodeChef username to sync.' },
         { status: 400 }
       )
     }
+
+    // If only one handle is provided, auto-try that same handle across all 3 platforms
+    const leetcodeHandle = rawLc || primaryHandle
+    const codeforcesHandle = rawCf || primaryHandle
+    const codechefHandle = rawCc || primaryHandle
 
     let easySolved = 0
     let mediumSolved = 0
