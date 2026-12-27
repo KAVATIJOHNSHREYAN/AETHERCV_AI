@@ -9,6 +9,7 @@ import {
   PLACEMENT_CUTOFFS,
   SemesterItem,
 } from '@/lib/cgpa-calculator/types'
+import Link from 'next/link'
 import {
   Award,
   BookOpen,
@@ -16,7 +17,10 @@ import {
   CheckCircle2,
   Download,
   GraduationCap,
+  Loader2,
+  LogIn,
   Plus,
+  RefreshCw,
   RotateCcw,
   Sparkles,
   Target,
@@ -36,6 +40,79 @@ export default function CgpaCalculatorClient() {
   const [targetCgpa, setTargetCgpa] = useState<number>(8.0)
   const [remainingSemesters, setRemainingSemesters] = useState<number>(2)
   const [avgCreditsPerSem, setAvgCreditsPerSem] = useState<number>(20)
+
+  // KL ERP Live Sync state
+  const [isSyncingErp, setIsSyncingErp] = useState(false)
+  const [erpBanner, setErpBanner] = useState<{ type: 'success' | 'warn'; text: string; needsLogin?: boolean } | null>(null)
+
+  const handleSyncFromErp = async () => {
+    const sessionId = typeof window !== 'undefined' ? localStorage.getItem('kl_erp_session_id') : null
+    if (!sessionId) {
+      setErpBanner({
+        type: 'warn',
+        text: 'Please log in to KL ERP first so we can securely fetch your live CGPA & semester SGPA.',
+        needsLogin: true,
+      })
+      return
+    }
+
+    setIsSyncingErp(true)
+    setErpBanner(null)
+    try {
+      const res = await fetch('/api/fetch-cgpa', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-session-id': sessionId,
+        },
+      })
+      const json = await res.json()
+      if (!res.ok || !json.success) {
+        setErpBanner({
+          type: 'warn',
+          text: json.message || 'Could not fetch CGPA from KL ERP.',
+          needsLogin: res.status === 401 || /expired|login/i.test(json.message || ''),
+        })
+        return
+      }
+
+      if (Array.isArray(json.semesters) && json.semesters.length > 0) {
+        setSemesters(
+          json.semesters.map((s: any, idx: number) => ({
+            id: `erp-s-${idx}-${Date.now()}`,
+            name: s.name || `Semester ${idx + 1}`,
+            credits: Number(s.credits) || 20,
+            sgpa: Number(s.sgpa) || 0,
+          }))
+        )
+        setActiveTab('cgpa')
+        setErpBanner({
+          type: 'success',
+          text: `Synced ${json.semesters.length} semester(s) directly from KL ERP!`,
+        })
+      } else if (typeof json.cgpa === 'number') {
+        setSemesters([
+          {
+            id: `erp-cgpa-${Date.now()}`,
+            name: 'KL ERP Cumulative',
+            credits: Number(json.totalCredits) || 80,
+            sgpa: Number(json.cgpa.toFixed(2)),
+          },
+        ])
+        setErpBanner({
+          type: 'success',
+          text: `Synced live CGPA (${json.cgpa.toFixed(2)}) directly from KL ERP!`,
+        })
+      }
+    } catch (err: any) {
+      setErpBanner({
+        type: 'warn',
+        text: err?.message || 'Error connecting to KL ERP.',
+      })
+    } finally {
+      setIsSyncingErp(false)
+    }
+  }
 
   useEffect(() => {
     try {
@@ -167,6 +244,15 @@ export default function CgpaCalculatorClient() {
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
+                onClick={handleSyncFromErp}
+                disabled={isSyncingErp}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-gradient-to-r from-[#4D48E6] to-[#2662EB] hover:opacity-95 text-white shadow-[0_0_16px_rgba(77,72,230,0.3)] disabled:opacity-50"
+              >
+                {isSyncingErp ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
+                {isSyncingErp ? 'Syncing KL ERP...' : 'Sync from KL ERP'}
+              </button>
+              <button
+                type="button"
                 onClick={() => {
                   setCourses(DEFAULT_COURSES)
                   setSemesters(DEFAULT_SEMESTERS)
@@ -185,6 +271,26 @@ export default function CgpaCalculatorClient() {
               </button>
             </div>
           </div>
+
+          {erpBanner && (
+            <div
+              className={`mt-4 rounded-xl px-4 py-3 text-xs font-medium border flex flex-wrap items-center justify-between gap-2 ${
+                erpBanner.type === 'success'
+                  ? 'bg-emerald-500/10 border-emerald-400/30 text-emerald-300'
+                  : 'bg-amber-500/10 border-amber-400/35 text-amber-200'
+              }`}
+            >
+              <span>{erpBanner.text}</span>
+              {erpBanner.needsLogin && (
+                <Link
+                  href="/login"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-gradient-to-r from-[#4D48E6] to-[#2662EB] text-white"
+                >
+                  <LogIn className="w-3.5 h-3.5" /> Go to ERP Login
+                </Link>
+              )}
+            </div>
+          )}
 
           {/* Live KPI Summary Strip */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-5 pt-5 border-t border-blue-500/15">

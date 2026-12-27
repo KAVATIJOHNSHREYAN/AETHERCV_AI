@@ -488,3 +488,152 @@ function parseAttendanceHtml(html: string) {
 
     return data;
 }
+
+export interface ErpCgpaSemester {
+  name: string;
+  credits: number;
+  sgpa: number;
+}
+
+export interface ErpCgpaResult {
+  success: boolean;
+  cgpa?: number;
+  totalCredits?: number;
+  semesters?: ErpCgpaSemester[];
+  message?: string;
+}
+
+export async function fetchCgpaFromErp(session: ScraperSession): Promise<ErpCgpaResult> {
+  const jar = arrayToJar(session.cookies);
+
+  const candidatePaths = [
+    `${ERP_URL}/index.php?r=site%2Findex`,
+    `${ERP_URL}/index.php?r=studentinfo%2Fstudentcgpa%2Findex`,
+    `${ERP_URL}/index.php?r=studentinfo%2Fstudentprofile%2Findex`,
+    `${ERP_URL}/index.php?r=exam%2Fstudentresults%2Findex`,
+  ];
+
+  const discoveredUrls = new Set<string>(candidatePaths);
+  let detectedCgpa: number | undefined;
+  let detectedCredits: number | undefined;
+  const parsedSemesters: ErpCgpaSemester[] = [];
+
+  const extractFromHtml = (html: string) => {
+    if (!html || /site%2Flogin|loginform-username/i.test(html)) {
+      return { isLoginPage: true };
+    }
+
+    const $ = cheerio.load(html);
+
+    $('a[href]').each((_, el) => {
+      const href = $(el).attr('href') || '';
+      const text = $(el).text().toLowerCase();
+      if (
+        /cgpa|sgpa|grade|result|transcript|academic|mark/i.test(href) ||
+        /cgpa|sgpa|grade sheet|result|transcript/i.test(text)
+      ) {
+        try {
+          const full = new URL(href, ERP_URL).toString().replace(/^http:\/\//i, 'https://');
+          if (full.startsWith(ERP_URL)) discoveredUrls.add(full);
+        } catch {
+          // ignore invalid URLs
+        }
+      }
+    });
+
+    const bodyText = $('body').text().replace(/\s+/g, ' ');
+    const cgpaMatch = bodyText.match(/(?:Cumulative\s+Grade\s+Point\s+Average|CGPA)\s*[:\-]?\s*([0-9](?:\.[0-9]{1,3})?|10(?:\.0{1,2})?)/i);
+    if (cgpaMatch && detectedCgpa === undefined) {
+      const val = parseFloat(cgpaMatch[1]);
+      if (!isNaN(val) && val > 0 && val <= 10) detectedCgpa = val;
+    }
+
+    const creditsMatch = bodyText.match(/(?:Total\s+Credits|Credits\s+Earned|Registered\s+Credits)\s*[:\-]?\s*(\d{2,3}(?:\.\d+)?)/i);
+    if (creditsMatch && detectedCredits === undefined) {
+      const val = parseFloat(creditsMatch[1]);
+      if (!isNaN(val) && val > 0) detectedCredits = val;
+    }
+
+    $('table').each((_, table) => {
+      const headers = $(table)
+        .find('th')
+        .map((__, th) => $(th).text().trim().toLowerCase())
+        .get();
+
+      const hasSgpaCol = headers.some((h) => /sgpa|gpa|grade\s*point/i.test(h));
+      if (!hasSgpaCol) return;
+
+      const sgpaIdx = headers.findIndex((h) => /sgpa|gpa/i.test(h));
+      const creditIdx = headers.findIndex((h) => /credit/i.test(h));
+      const semIdx = headers.findIndex((h) => /sem|term|year/i.test(h));
+
+      $(table)
+        .find('tbody tr')
+        .each((rIdx, tr) => {
+          const cells = $(tr)
+            .find('td')
+            .map((__, td) => $(td).text().trim())
+            .get();
+          if (cells.length === 0) return;
+
+          const sgpaVal = parseFloat(cells[sgpaIdx] || '');
+          if (isNaN(sgpaVal) || sgpaVal <= 0 || sgpaVal > 10) return;
+
+          const creditVal = creditIdx >= 0 ? parseFloat(cells[creditIdx] || '') : 20;
+          const semName = semIdx >= 0 && cells[semIdx] ? cells[semIdx] : `Semester ${rIdx + 1}`;
+
+          if (!parsedSemesters.some((s) => s.name === semName)) {
+            parsedSemesters.push({
+              name: semName,
+              credits: !isNaN(creditVal) && creditVal > 0 ? creditVal : 20,
+              sgpa: sgpaVal,
+            });
+          }
+        });
+    });
+
+    return { isLoginPage: false };
+  };
+
+  let sessionExpired = false;
+  const visited = new Set<string>();
+
+  for (const url of Array.from(discoveredUrls)) {
+    if (visited.has(url) || visited.size >= 8) break;
+    visited.add(url);
+    try {
+      const res = await fetchWithJar(url, jar, { method: 'GET' });
+      if (!res.ok) continue;
+      const html = await res.text();
+      const { isLoginPage } = extractFromHtml(html);
+      if (isLoginPage && visited.size === 1) {
+        sessionExpired = true;
+        break;
+      }
+      if (detectedCgpa !== undefined && parsedSemesters.length > 0) break;
+    } catch {
+      // continue
+    }
+  }
+
+  if (sessionExpired) {
+    return {
+      success: false,
+      message: 'Your KL ERP session has expired. Please login again on the ERP Login page.',
+    };
+  }
+
+  if (detectedCgpa === undefined && parsedSemesters.length === 0) {
+    return {
+      success: false,
+      message: 'Connected to KL ERP, but no published CGPA/SGPA table was found on your portal yet.',
+    };
+  }
+
+  return {
+    success: true,
+    cgpa: detectedCgpa,
+    totalCredits: detectedCredits,
+    semesters: parsedSemesters,
+  };
+}

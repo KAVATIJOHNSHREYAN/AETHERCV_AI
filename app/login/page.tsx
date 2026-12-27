@@ -184,7 +184,10 @@ export default function LoginPage() {
       }
 
       // Update Session & Token
-      if (data.sessionId) setSessionId(data.sessionId)
+      if (data.sessionId) {
+        setSessionId(data.sessionId)
+        try { localStorage.setItem('kl_erp_session_id', data.sessionId) } catch {}
+      }
       setCsrfToken(data.csrfToken)
       
       // Set Options
