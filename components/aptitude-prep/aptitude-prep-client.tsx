@@ -291,25 +291,63 @@ export default function AptitudePrepClient() {
   const handleExportFlowchartPdf = async () => {
     const { jsPDF } = await import('jspdf')
     const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' })
+    const sanitize = (str: string) =>
+      str
+        .replace(/→/g, '->')
+        .replace(/•/g, '|')
+        .replace(/—/g, '-')
+        .replace(/·/g, '|')
 
     // Header Banner
     doc.setFillColor(15, 23, 42)
-    doc.rect(0, 0, 210, 28, 'F')
+    doc.rect(0, 0, 210, 26, 'F')
     doc.setTextColor(255, 255, 255)
     doc.setFont('helvetica', 'bold')
-    doc.setFontSize(15)
-    doc.text('AETHERCV AI — 6-Week Aptitude, Reasoning & Verbal Flowchart', 14, 13)
+    doc.setFontSize(14)
+    doc.text('AETHERCV AI - 6-Week Aptitude, Reasoning & Verbal Flowchart', 14, 12)
     doc.setFont('helvetica', 'normal')
-    doc.setFontSize(9.5)
+    doc.setFontSize(9)
     doc.setTextColor(148, 163, 184)
-    doc.text('Structured Placement Preparation Flowchart · Quant · Logical Reasoning · Verbal Ability', 14, 21)
+    doc.text('All 98 Topics | Quantitative Aptitude | Logical Reasoning | Verbal Ability', 14, 19)
 
-    let y = 36
+    let y = 33
     const boxW = 182
-    const boxH = 34
+    const textMaxW = boxW - 14
     const x = 14
+    const pageBottom = 282
 
     APTITUDE_ROADMAP.forEach((w, idx) => {
+      doc.setFont('helvetica', 'normal')
+      doc.setFontSize(8.2)
+      const topicLines: string[] = doc.splitTextToSize(
+        sanitize(`Topics: ${w.topics.join(' | ')}`),
+        textMaxW
+      )
+      const targetLines: string[] = doc.splitTextToSize(
+        sanitize(`Daily Target: ${w.dailyTarget}`),
+        textMaxW
+      )
+      const milestoneLines: string[] = doc.splitTextToSize(
+        sanitize(`Milestone: ${w.milestone}`),
+        textMaxW
+      )
+
+      const lineH = 4.2
+      const boxH =
+        11 + // title row
+        topicLines.length * lineH +
+        3 +
+        targetLines.length * lineH +
+        2 +
+        milestoneLines.length * lineH +
+        5
+
+      // Auto page break if box won't fit on current page
+      if (y + boxH > pageBottom) {
+        doc.addPage()
+        y = 16
+      }
+
       // Flowchart Node Box
       doc.setFillColor(248, 250, 252)
       doc.setDrawColor(77, 72, 230)
@@ -321,31 +359,37 @@ export default function AptitudePrepClient() {
       doc.roundedRect(x, y, 4, boxH, 1.5, 1.5, 'F')
 
       // Week Header
+      let cursorY = y + 7.5
       doc.setFont('helvetica', 'bold')
-      doc.setFontSize(10.5)
+      doc.setFontSize(10)
       doc.setTextColor(30, 41, 59)
-      doc.text(`WEEK ${w.week}: ${w.title}  (${w.pillarFocus})`, x + 8, y + 8)
+      doc.text(sanitize(`WEEK ${w.week}: ${w.title} (${w.pillarFocus})`), x + 8, cursorY)
 
-      // Topics
+      // Topics (dynamically spaced)
+      cursorY += 5.5
       doc.setFont('helvetica', 'normal')
-      doc.setFontSize(8.5)
+      doc.setFontSize(8.2)
       doc.setTextColor(51, 65, 85)
-      doc.text(`Topics: ${w.topics.join('  •  ')}`, x + 8, y + 15, { maxWidth: boxW - 12 })
+      doc.text(topicLines, x + 8, cursorY)
+      cursorY += topicLines.length * lineH + 2.5
 
-      // Daily Target & Milestone
+      // Daily Target
       doc.setTextColor(37, 99, 235)
-      doc.text(`Daily Target: ${w.dailyTarget}`, x + 8, y + 23)
-      doc.setTextColor(5, 150, 105)
-      doc.text(`Milestone: ${w.milestone}`, x + 8, y + 29, { maxWidth: boxW - 12 })
+      doc.text(targetLines, x + 8, cursorY)
+      cursorY += targetLines.length * lineH + 1.8
 
-      // Downward Connector Arrow to next week
-      if (idx < APTITUDE_ROADMAP.length - 1) {
+      // Milestone
+      doc.setTextColor(5, 150, 105)
+      doc.text(milestoneLines, x + 8, cursorY)
+
+      // Downward Connector Arrow to next week (only if space remains on page)
+      if (idx < APTITUDE_ROADMAP.length - 1 && y + boxH + 10 < pageBottom) {
         const arrowX = x + boxW / 2
         doc.setDrawColor(77, 72, 230)
         doc.setLineWidth(0.7)
-        doc.line(arrowX, y + boxH, arrowX, y + boxH + 6)
+        doc.line(arrowX, y + boxH, arrowX, y + boxH + 5.5)
         doc.setFillColor(77, 72, 230)
-        doc.triangle(arrowX - 2, y + boxH + 4.5, arrowX + 2, y + boxH + 4.5, arrowX, y + boxH + 7.5, 'F')
+        doc.triangle(arrowX - 2, y + boxH + 4, arrowX + 2, y + boxH + 4, arrowX, y + boxH + 7, 'F')
       }
 
       y += boxH + 8
