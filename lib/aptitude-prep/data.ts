@@ -1,4 +1,24 @@
+import { ALL_APTITUDE_TOPICS } from './topics-catalog'
+
 export type AptitudePillarId = 'quant' | 'reasoning' | 'verbal'
+
+export type QuestionType =
+  | 'mcq'
+  | 'numerical'
+  | 'fill-blanks'
+  | 'drag-drop'
+  | 'match-following'
+  | 'assertion-reason'
+  | 'coding'
+  | 'case-based'
+
+export type PracticeMode =
+  | 'topic-wise'
+  | 'mixed'
+  | 'timed'
+  | 'adaptive'
+  | 'revision'
+  | 'weak-topic'
 
 export interface TrickTopic {
   id: string
@@ -16,10 +36,23 @@ export interface AptitudeQuestion {
   id: string
   pillar: AptitudePillarId
   topic: string
+  topicId?: string
+  questionType?: QuestionType
   question: string
   options: string[]
   correctIndex: number
   shortcutExplanation: string
+  numericAnswer?: number
+  blankAnswer?: string
+  dragItems?: string[]
+  dragAnswerOrder?: string[]
+  matchLeft?: string[]
+  matchRight?: string[]
+  matchAnswerMap?: Record<string, string>
+  codeSnippet?: string
+  casePassage?: string
+  companyTag?: string
+  pyqYear?: string
 }
 
 export interface RoadmapWeek {
@@ -31,7 +64,9 @@ export interface RoadmapWeek {
   milestone: string
 }
 
-export const APTITUDE_TOPICS: TrickTopic[] = [
+export const APTITUDE_TOPICS: TrickTopic[] = ALL_APTITUDE_TOPICS
+
+const _LEGACY_TOPICS: TrickTopic[] = [
   // QUANTITATIVE APTITUDE
   {
     id: 'q-pct',

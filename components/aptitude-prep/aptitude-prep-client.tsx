@@ -6,13 +6,21 @@ import {
   APTITUDE_TOPICS,
   AptitudePillarId,
   AptitudeQuestion,
+  PracticeMode,
+  QuestionType,
 } from '@/lib/aptitude-prep/data'
 import {
   AptitudeDifficulty,
   DIFFICULTY_META,
   generateMockTest,
-  generateUnlimitedQuestion,
 } from '@/lib/aptitude-prep/generator'
+import {
+  PRACTICE_DIFFICULTY_META,
+  PRACTICE_MODE_META,
+  PracticeDifficulty,
+  QUESTION_TYPE_META,
+  generatePracticeQuestion,
+} from '@/lib/aptitude-prep/advanced-generator'
 import {
   ArrowRight,
   Award,
@@ -25,6 +33,7 @@ import {
   Lightbulb,
   Play,
   RotateCcw,
+  Search,
   Timer,
   Zap,
 } from 'lucide-react'
@@ -36,10 +45,31 @@ export default function AptitudePrepClient() {
   const [pillarFilter, setPillarFilter] = useState<'all' | AptitudePillarId>('all')
   const [difficulty, setDifficulty] = useState<AptitudeDifficulty>('intermediate')
   const [completedWeeks, setCompletedWeeks] = useState<number[]>([])
+  const [topicSearch, setTopicSearch] = useState<string>('')
+
+  // Unlimited Practice Configuration (98 Topics × 7 Difficulties × 6 Modes × 8 Question Types)
+  const [selectedTopicId, setSelectedTopicId] = useState<string>('all')
+  const [practiceDifficulty, setPracticeDifficulty] = useState<PracticeDifficulty>('medium')
+  const [practiceMode, setPracticeMode] = useState<PracticeMode>('topic-wise')
+  const [questionType, setQuestionType] = useState<'all' | QuestionType>('all')
+  const [weakTopicIds, setWeakTopicIds] = useState<string[]>([])
+  const [revisionTopicIds, setRevisionTopicIds] = useState<string[]>([])
+
+  // Interactive inputs for non-MCQ question types
+  const [numericInput, setNumericInput] = useState<string>('')
+  const [blankInput, setBlankInput] = useState<string>('')
+  const [dragSelected, setDragSelected] = useState<string[]>([])
+  const [matchSelections, setMatchSelections] = useState<Record<string, string>>({})
 
   // Unlimited Practice Quiz State
   const [currentQuestion, setCurrentQuestion] = useState<AptitudeQuestion>(() =>
-    generateUnlimitedQuestion('all', 'intermediate')
+    generatePracticeQuestion({
+      pillar: 'all',
+      topicId: 'all',
+      difficulty: 'medium',
+      practiceMode: 'topic-wise',
+      questionType: 'all',
+    })
   )
   const [selectedOption, setSelectedOption] = useState<number | null>(null)
   const [feedbackState, setFeedbackState] = useState<'idle' | 'correct' | 'incorrect'>('idle')
@@ -58,22 +88,112 @@ export default function AptitudePrepClient() {
 
   const loadNextQuestion = (
     nextPillar: 'all' | AptitudePillarId = pillarFilter,
-    nextDiff: AptitudeDifficulty = difficulty
+    _legacyDiff?: AptitudeDifficulty,
+    overrides?: {
+      topicId?: string
+      difficulty?: PracticeDifficulty
+      practiceMode?: PracticeMode
+      questionType?: 'all' | QuestionType
+    }
   ) => {
-    setCurrentQuestion(generateUnlimitedQuestion(nextPillar, nextDiff))
+    const resolvedTopic = overrides?.topicId ?? selectedTopicId
+    const resolvedDiff = overrides?.difficulty ?? practiceDifficulty
+    const resolvedMode = overrides?.practiceMode ?? practiceMode
+    const resolvedType = overrides?.questionType ?? questionType
+
+    setCurrentQuestion(
+      generatePracticeQuestion({
+        pillar: nextPillar,
+        topicId: resolvedMode === 'mixed' ? 'all' : resolvedTopic,
+        difficulty: resolvedDiff,
+        practiceMode: resolvedMode,
+        questionType: resolvedType,
+        weakTopicIds,
+        revisionTopicIds,
+      })
+    )
     setSelectedOption(null)
+    setNumericInput('')
+    setBlankInput('')
+    setDragSelected([])
+    setMatchSelections({})
     setFeedbackState('idle')
     setPracticeTimer(59)
+  }
+
+  const recordOutcome = (isCorrect: boolean) => {
+    const tId = currentQuestion.topicId
+    if (isCorrect) {
+      setFeedbackState('correct')
+      if (tId) {
+        setRevisionTopicIds((prev) => (prev.includes(tId) ? prev : [...prev, tId]))
+        setWeakTopicIds((prev) => prev.filter((id) => id !== tId))
+      }
+      setPracticeStats((p) => {
+        const nextStreak = p.streak + 1
+        // Adaptive AI Practice: auto-level up on 3-streak
+        if (practiceMode === 'adaptive' && nextStreak > 0 && nextStreak % 3 === 0) {
+          const order: PracticeDifficulty[] = ['beginner', 'easy', 'medium', 'hard', 'company', 'complex']
+          const idx = order.indexOf(practiceDifficulty)
+          if (idx >= 0 && idx < order.length - 1) {
+            setPracticeDifficulty(order[idx + 1])
+          }
+        }
+        return { solved: p.solved + 1, correct: p.correct + 1, streak: nextStreak }
+      })
+      setTimeout(() => {
+        loadNextQuestion(pillarFilter)
+      }, 650)
+    } else {
+      setFeedbackState('incorrect')
+      if (tId) {
+        setWeakTopicIds((prev) => (prev.includes(tId) ? prev : [...prev, tId]))
+        setRevisionTopicIds((prev) => (prev.includes(tId) ? prev : [...prev, tId]))
+      }
+      if (practiceMode === 'adaptive') {
+        const order: PracticeDifficulty[] = ['beginner', 'easy', 'medium', 'hard', 'company', 'complex']
+        const idx = order.indexOf(practiceDifficulty)
+        if (idx > 0) setPracticeDifficulty(order[idx - 1])
+      }
+      setPracticeStats((p) => ({ solved: p.solved + 1, correct: p.correct, streak: 0 }))
+    }
+  }
+
+  const handleSubmitNonMcq = () => {
+    if (feedbackState !== 'idle') return
+    const qType = currentQuestion.questionType
+    if (qType === 'numerical') {
+      const parsed = Number(numericInput.trim())
+      const expected = currentQuestion.numericAnswer ?? 0
+      const isCorrect = !Number.isNaN(parsed) && Math.abs(parsed - expected) < 0.05
+      recordOutcome(isCorrect)
+    } else if (qType === 'fill-blanks') {
+      const expected = (currentQuestion.blankAnswer || '').trim().toLowerCase()
+      const isCorrect = blankInput.trim().toLowerCase() === expected
+      recordOutcome(isCorrect)
+    } else if (qType === 'drag-drop') {
+      const expected = currentQuestion.dragAnswerOrder || []
+      const isCorrect =
+        dragSelected.length === expected.length &&
+        dragSelected.every((item, idx) => item === expected[idx])
+      recordOutcome(isCorrect)
+    } else if (qType === 'match-following') {
+      const expectedMap = currentQuestion.matchAnswerMap || {}
+      const keys = Object.keys(expectedMap)
+      const isCorrect =
+        keys.length > 0 && keys.every((k) => matchSelections[k] === expectedMap[k])
+      recordOutcome(isCorrect)
+    }
   }
 
   // 59s per-question timer for Unlimited Practice
   useEffect(() => {
     if (activeTab !== 'quiz' || feedbackState !== 'idle') return
     if (practiceTimer <= 0) {
-      if (difficulty === 'complex') {
+      if (practiceDifficulty === 'complex' || difficulty === 'complex') {
         setAutoSkipNotice('Time limit (59s) exceeded — auto-skipped to a new question in Complex Mode!')
         setPracticeStats((p) => ({ ...p, solved: p.solved + 1, streak: 0 }))
-        loadNextQuestion(pillarFilter, difficulty)
+        loadNextQuestion(pillarFilter)
         setTimeout(() => setAutoSkipNotice(null), 3500)
       }
       return
@@ -81,7 +201,7 @@ export default function AptitudePrepClient() {
     const t = setInterval(() => setPracticeTimer((s) => Math.max(0, s - 1)), 1000)
     return () => clearInterval(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeTab, feedbackState, practiceTimer, difficulty, pillarFilter])
+  }, [activeTab, feedbackState, practiceTimer, practiceDifficulty, difficulty, pillarFilter])
 
   // Countdown timer for Mock Test (overall + 59s per question)
   useEffect(() => {
@@ -132,26 +252,7 @@ export default function AptitudePrepClient() {
   const handleAnswerClick = (optionIdx: number) => {
     if (feedbackState !== 'idle') return
     setSelectedOption(optionIdx)
-
-    if (optionIdx === currentQuestion.correctIndex) {
-      setFeedbackState('correct')
-      setPracticeStats((p) => ({
-        solved: p.solved + 1,
-        correct: p.correct + 1,
-        streak: p.streak + 1,
-      }))
-      // Auto-advance to next question when correct!
-      setTimeout(() => {
-        loadNextQuestion(pillarFilter)
-      }, 650)
-    } else {
-      setFeedbackState('incorrect')
-      setPracticeStats((p) => ({
-        solved: p.solved + 1,
-        correct: p.correct,
-        streak: 0,
-      }))
-    }
+    recordOutcome(optionIdx === currentQuestion.correctIndex)
   }
 
   useEffect(() => {
@@ -388,44 +489,198 @@ export default function AptitudePrepClient() {
           })}
         </div>
 
-        {/* TAB 1: SHORTCUT TRICKS & FORMULAS */}
+        {/* TAB 1: SHORTCUT TRICKS & FORMULAS (All 98 Topics) */}
         {activeTab === 'tricks' && (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {filteredTopics.map((topic) => (
-              <div
-                key={topic.id}
-                className="rounded-2xl bg-[#0C162B]/90 border border-blue-500/20 p-5 space-y-3"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[10px] font-mono uppercase font-bold px-2.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">
-                    {topic.pillar === 'quant' ? 'Quant' : topic.pillar === 'reasoning' ? 'Reasoning' : 'Verbal'} · {topic.examWeight} Weight
-                  </span>
-                </div>
-                <h2 className="text-base font-bold text-white">{topic.title}</h2>
-                <div className="p-2.5 rounded-xl bg-[#111D34] border border-blue-500/20 font-mono text-xs text-sky-300">
-                  {topic.formula}
-                </div>
-                <div className="space-y-1">
-                  <div className="text-[11px] font-bold text-emerald-300 flex items-center gap-1.5">
-                    <Lightbulb className="w-3.5 h-3.5" /> Shortcut Trick
-                  </div>
-                  <p className="text-xs text-slate-200 leading-relaxed">{topic.shortcutTrick}</p>
-                </div>
-                <div className="p-3 rounded-xl bg-[#111D34]/80 border border-blue-500/15 space-y-1 text-xs">
-                  <div className="font-semibold text-white">Example: {topic.exampleProblem}</div>
-                  <div className="text-sky-300">→ {topic.exampleSolution}</div>
-                </div>
-                <div className="text-[11px] text-amber-200/90">
-                  <strong>Watch out:</strong> {topic.commonTrap}
-                </div>
+          <div className="space-y-4">
+            <div className="rounded-2xl bg-[#0C162B]/90 border border-blue-500/20 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="relative flex-1 max-w-md">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={topicSearch}
+                  onChange={(e) => setTopicSearch(e.target.value)}
+                  placeholder="Search all 98 topics (e.g. Boats, Syllogisms, Tenses, Vedic)..."
+                  className="w-full pl-10 pr-4 py-2 rounded-xl bg-[#111D34] border border-blue-500/25 text-xs text-white placeholder:text-slate-400 focus:outline-none focus:border-blue-400"
+                />
               </div>
-            ))}
+              <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono text-slate-300">
+                <span className="px-2.5 py-1 rounded-lg bg-[#111D34] border border-blue-500/20">
+                  Quant: {APTITUDE_TOPICS.filter((t) => t.pillar === 'quant').length}
+                </span>
+                <span className="px-2.5 py-1 rounded-lg bg-[#111D34] border border-blue-500/20">
+                  Reasoning: {APTITUDE_TOPICS.filter((t) => t.pillar === 'reasoning').length}
+                </span>
+                <span className="px-2.5 py-1 rounded-lg bg-[#111D34] border border-blue-500/20">
+                  Verbal: {APTITUDE_TOPICS.filter((t) => t.pillar === 'verbal').length}
+                </span>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {filteredTopics
+                .filter((t) =>
+                  !topicSearch.trim()
+                    ? true
+                    : `${t.title} ${t.formula} ${t.shortcutTrick}`
+                        .toLowerCase()
+                        .includes(topicSearch.trim().toLowerCase())
+                )
+                .map((topic) => (
+                  <div
+                    key={topic.id}
+                    className="rounded-2xl bg-[#0C162B]/90 border border-blue-500/20 p-5 space-y-3 flex flex-col justify-between"
+                  >
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[10px] font-mono uppercase font-bold px-2.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">
+                          {topic.pillar === 'quant' ? 'Quant' : topic.pillar === 'reasoning' ? 'Reasoning' : 'Verbal'} · {topic.examWeight} Weight
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedTopicId(topic.id)
+                            setPracticeMode('topic-wise')
+                            setActiveTab('quiz')
+                            loadNextQuestion(topic.pillar, undefined, {
+                              topicId: topic.id,
+                              practiceMode: 'topic-wise',
+                            })
+                          }}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-gradient-to-r from-[#4D48E6] to-[#2662EB] text-white hover:opacity-95"
+                        >
+                          Practice <ArrowRight className="w-3 h-3" />
+                        </button>
+                      </div>
+                      <h2 className="text-base font-bold text-white">{topic.title}</h2>
+                      <div className="p-2.5 rounded-xl bg-[#111D34] border border-blue-500/20 font-mono text-xs text-sky-300">
+                        {topic.formula}
+                      </div>
+                      <div className="space-y-1">
+                        <div className="text-[11px] font-bold text-emerald-300 flex items-center gap-1.5">
+                          <Lightbulb className="w-3.5 h-3.5" /> Shortcut Trick
+                        </div>
+                        <p className="text-xs text-slate-200 leading-relaxed">{topic.shortcutTrick}</p>
+                      </div>
+                      <div className="p-3 rounded-xl bg-[#111D34]/80 border border-blue-500/15 space-y-1 text-xs">
+                        <div className="font-semibold text-white">Example: {topic.exampleProblem}</div>
+                        <div className="text-sky-300">→ {topic.exampleSolution}</div>
+                      </div>
+                      <div className="text-[11px] text-amber-200/90">
+                        <strong>Watch out:</strong> {topic.commonTrap}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+            </div>
           </div>
         )}
 
         {/* TAB 2: UNLIMITED INTERACTIVE PRACTICE & TEST */}
         {activeTab === 'quiz' && (
           <div className="space-y-4">
+            {/* Full Practice Configurator: Difficulty, Mode, Topic & Question Type */}
+            <div className="rounded-2xl bg-[#0C162B]/90 border border-blue-500/20 p-5 space-y-4">
+              {/* Row 1: Practice Mode Pills */}
+              <div className="space-y-1.5">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-sky-300">
+                  Practice Mode
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {PRACTICE_MODE_META.map((m) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => {
+                        setPracticeMode(m.id)
+                        loadNextQuestion(pillarFilter, undefined, { practiceMode: m.id })
+                      }}
+                      title={m.description}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all ${
+                        practiceMode === m.id
+                          ? 'bg-gradient-to-r from-[#4D48E6] to-[#2662EB] text-white border-transparent'
+                          : 'bg-[#111D34] text-slate-300 border-blue-500/20 hover:border-blue-400/40'
+                      }`}
+                    >
+                      {m.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Row 2: Difficulty Level Pills */}
+              <div className="space-y-1.5">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-sky-300">
+                  Difficulty / Exam Level
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {PRACTICE_DIFFICULTY_META.map((d) => (
+                    <button
+                      key={d.id}
+                      type="button"
+                      onClick={() => {
+                        setPracticeDifficulty(d.id)
+                        loadNextQuestion(pillarFilter, undefined, { difficulty: d.id })
+                      }}
+                      title={d.description}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all ${
+                        practiceDifficulty === d.id
+                          ? 'bg-blue-600/35 border-blue-400 text-white'
+                          : 'bg-[#111D34] text-slate-300 border-blue-500/20 hover:border-blue-400/40'
+                      }`}
+                    >
+                      {d.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Row 3: Topic Dropdown (98 Topics) + Question Type Selector */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
+                <div className="space-y-1">
+                  <label className="text-[11px] font-bold uppercase tracking-wider text-sky-300">
+                    Select Topic ({filteredTopics.length} Topics)
+                  </label>
+                  <select
+                    value={selectedTopicId}
+                    onChange={(e) => {
+                      const nextId = e.target.value
+                      setSelectedTopicId(nextId)
+                      loadNextQuestion(pillarFilter, undefined, { topicId: nextId })
+                    }}
+                    className="w-full px-3 py-2 rounded-xl bg-[#111D34] border border-blue-500/25 text-xs text-white focus:outline-none focus:border-blue-400"
+                  >
+                    <option value="all">All Topics ({filteredTopics.length} in current pillar)</option>
+                    {filteredTopics.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        [{t.pillar.toUpperCase()}] {t.title}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-[11px] font-bold uppercase tracking-wider text-sky-300">
+                    Question Type (8 Interactive Formats)
+                  </label>
+                  <select
+                    value={questionType}
+                    onChange={(e) => {
+                      const nextType = e.target.value as 'all' | QuestionType
+                      setQuestionType(nextType)
+                      loadNextQuestion(pillarFilter, undefined, { questionType: nextType })
+                    }}
+                    className="w-full px-3 py-2 rounded-xl bg-[#111D34] border border-blue-500/25 text-xs text-white focus:outline-none focus:border-blue-400"
+                  >
+                    {QUESTION_TYPE_META.map((qt) => (
+                      <option key={qt.id} value={qt.id}>
+                        {qt.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            </div>
+
             {/* Live Session Stats Bar */}
             <div className="rounded-2xl bg-[#0C162B]/90 border border-blue-500/20 p-4 flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-3 text-xs">
@@ -462,9 +717,24 @@ export default function AptitudePrepClient() {
             )}
             <div className="rounded-2xl bg-[#0C162B]/90 border border-blue-500/20 p-6 space-y-5 shadow-xl">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                <span className="font-mono font-bold px-2.5 py-1 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">
-                  {currentQuestion.topic}
-                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-mono font-bold px-2.5 py-1 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">
+                    {currentQuestion.topic}
+                  </span>
+                  <span className="font-mono uppercase text-[10px] font-bold px-2.5 py-1 rounded-full bg-sky-500/15 text-sky-300 border border-sky-400/30">
+                    {currentQuestion.questionType || 'mcq'}
+                  </span>
+                  {currentQuestion.companyTag && (
+                    <span className="font-mono text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">
+                      {currentQuestion.companyTag}
+                    </span>
+                  )}
+                  {currentQuestion.pyqYear && (
+                    <span className="font-mono text-[10px] font-bold px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/30">
+                      {currentQuestion.pyqYear}
+                    </span>
+                  )}
+                </div>
                 <div className="flex items-center gap-2">
                   <span
                     className={`inline-flex items-center gap-1 font-mono font-bold px-2.5 py-1 rounded-full border ${
@@ -477,45 +747,179 @@ export default function AptitudePrepClient() {
                     {practiceTimer > 0 ? `${practiceTimer}s` : 'Time Up (59s)'}
                   </span>
                   <span className="uppercase font-mono text-slate-400">
-                    {difficulty} Mode
+                    {practiceDifficulty}
                   </span>
                 </div>
               </div>
 
-              <p className="text-base sm:text-lg font-bold text-white leading-relaxed">
+              {currentQuestion.casePassage && (
+                <div className="p-4 rounded-xl bg-[#111D34] border border-blue-500/25 text-xs sm:text-sm text-slate-200 leading-relaxed">
+                  {currentQuestion.casePassage}
+                </div>
+              )}
+
+              {currentQuestion.codeSnippet && (
+                <pre className="p-4 rounded-xl bg-[#070E1C] border border-blue-500/30 text-xs font-mono text-sky-300 overflow-x-auto">
+                  <code>{currentQuestion.codeSnippet}</code>
+                </pre>
+              )}
+
+              <p className="text-base sm:text-lg font-bold text-white leading-relaxed whitespace-pre-line">
                 {currentQuestion.question}
               </p>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {currentQuestion.options.map((opt, oIdx) => {
-                  const isSelected = selectedOption === oIdx
-                  const isCorrect = currentQuestion.correctIndex === oIdx
-
-                  let cls = 'bg-[#111D34] border-blue-500/20 text-slate-200 hover:border-blue-400/50 hover:bg-[#162440]'
-                  if (feedbackState !== 'idle') {
-                    if (isCorrect) {
-                      cls = 'bg-emerald-500/15 border-emerald-400 text-emerald-200 ring-1 ring-emerald-400/40'
-                    } else if (isSelected && !isCorrect) {
-                      cls = 'bg-amber-500/15 border-amber-400 text-amber-200'
-                    } else {
-                      cls = 'bg-[#111D34]/50 border-blue-500/10 text-slate-500'
+              {/* INTERACTIVE RENDERER BY QUESTION TYPE */}
+              {currentQuestion.questionType === 'numerical' ? (
+                <div className="flex flex-wrap items-center gap-3">
+                  <input
+                    type="number"
+                    step="any"
+                    disabled={feedbackState !== 'idle'}
+                    value={numericInput}
+                    onChange={(e) => setNumericInput(e.target.value)}
+                    placeholder="Enter numeric answer..."
+                    className="px-4 py-3 rounded-xl bg-[#111D34] border border-blue-500/30 text-sm text-white font-mono w-64 focus:outline-none focus:border-blue-400"
+                  />
+                  <button
+                    type="button"
+                    disabled={feedbackState !== 'idle' || !numericInput.trim()}
+                    onClick={handleSubmitNonMcq}
+                    className="px-5 py-3 rounded-xl text-xs font-bold bg-gradient-to-r from-[#4D48E6] to-[#2662EB] text-white disabled:opacity-40"
+                  >
+                    Check Answer
+                  </button>
+                </div>
+              ) : currentQuestion.questionType === 'fill-blanks' ? (
+                <div className="flex flex-wrap items-center gap-3">
+                  <input
+                    type="text"
+                    disabled={feedbackState !== 'idle'}
+                    value={blankInput}
+                    onChange={(e) => setBlankInput(e.target.value)}
+                    placeholder="Type exact missing word/value..."
+                    className="px-4 py-3 rounded-xl bg-[#111D34] border border-blue-500/30 text-sm text-white w-72 focus:outline-none focus:border-blue-400"
+                  />
+                  <button
+                    type="button"
+                    disabled={feedbackState !== 'idle' || !blankInput.trim()}
+                    onClick={handleSubmitNonMcq}
+                    className="px-5 py-3 rounded-xl text-xs font-bold bg-gradient-to-r from-[#4D48E6] to-[#2662EB] text-white disabled:opacity-40"
+                  >
+                    Check Answer
+                  </button>
+                </div>
+              ) : currentQuestion.questionType === 'drag-drop' ? (
+                <div className="space-y-3">
+                  <div className="text-xs text-slate-400">
+                    Click items below in the exact correct order (click again to remove):
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {(currentQuestion.dragItems || []).map((item) => {
+                      const orderIdx = dragSelected.indexOf(item)
+                      const picked = orderIdx !== -1
+                      return (
+                        <button
+                          key={item}
+                          type="button"
+                          disabled={feedbackState !== 'idle'}
+                          onClick={() =>
+                            setDragSelected((prev) =>
+                              picked ? prev.filter((x) => x !== item) : [...prev, item]
+                            )
+                          }
+                          className={`px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all ${
+                            picked
+                              ? 'bg-blue-600/30 border-blue-400 text-white'
+                              : 'bg-[#111D34] border-blue-500/20 text-slate-200 hover:border-blue-400/50'
+                          }`}
+                        >
+                          {picked && <span className="font-mono mr-1.5 text-sky-300">#{orderIdx + 1}</span>}
+                          {item}
+                        </button>
+                      )
+                    })}
+                  </div>
+                  <button
+                    type="button"
+                    disabled={
+                      feedbackState !== 'idle' ||
+                      dragSelected.length !== (currentQuestion.dragItems?.length || 0)
                     }
-                  }
-
-                  return (
-                    <button
-                      key={oIdx}
-                      type="button"
-                      disabled={feedbackState !== 'idle'}
-                      onClick={() => handleAnswerClick(oIdx)}
-                      className={`text-left px-4 py-3.5 rounded-xl text-xs sm:text-sm font-semibold border transition-all ${cls}`}
+                    onClick={handleSubmitNonMcq}
+                    className="px-5 py-2.5 rounded-xl text-xs font-bold bg-gradient-to-r from-[#4D48E6] to-[#2662EB] text-white disabled:opacity-40"
+                  >
+                    Submit Order
+                  </button>
+                </div>
+              ) : currentQuestion.questionType === 'match-following' ? (
+                <div className="space-y-3">
+                  {(currentQuestion.matchLeft || []).map((leftItem) => (
+                    <div
+                      key={leftItem}
+                      className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-xl bg-[#111D34] border border-blue-500/20"
                     >
-                      <span className="font-mono mr-2 opacity-75">{String.fromCharCode(65 + oIdx)}.</span>
-                      {opt}
-                    </button>
-                  )
-                })}
-              </div>
+                      <span className="text-xs sm:text-sm font-semibold text-white">{leftItem}</span>
+                      <select
+                        disabled={feedbackState !== 'idle'}
+                        value={matchSelections[leftItem] || ''}
+                        onChange={(e) =>
+                          setMatchSelections((prev) => ({ ...prev, [leftItem]: e.target.value }))
+                        }
+                        className="px-3 py-2 rounded-lg bg-[#0C162B] border border-blue-500/30 text-xs text-sky-300"
+                      >
+                        <option value="">Select matching pair...</option>
+                        {(currentQuestion.matchRight || []).map((r) => (
+                          <option key={r} value={r}>
+                            {r}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  ))}
+                  <button
+                    type="button"
+                    disabled={
+                      feedbackState !== 'idle' ||
+                      Object.keys(matchSelections).length < (currentQuestion.matchLeft?.length || 0)
+                    }
+                    onClick={handleSubmitNonMcq}
+                    className="px-5 py-2.5 rounded-xl text-xs font-bold bg-gradient-to-r from-[#4D48E6] to-[#2662EB] text-white disabled:opacity-40"
+                  >
+                    Submit Matches
+                  </button>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {currentQuestion.options.map((opt, oIdx) => {
+                    const isSelected = selectedOption === oIdx
+                    const isCorrect = currentQuestion.correctIndex === oIdx
+
+                    let cls = 'bg-[#111D34] border-blue-500/20 text-slate-200 hover:border-blue-400/50 hover:bg-[#162440]'
+                    if (feedbackState !== 'idle') {
+                      if (isCorrect) {
+                        cls = 'bg-emerald-500/15 border-emerald-400 text-emerald-200 ring-1 ring-emerald-400/40'
+                      } else if (isSelected && !isCorrect) {
+                        cls = 'bg-amber-500/15 border-amber-400 text-amber-200'
+                      } else {
+                        cls = 'bg-[#111D34]/50 border-blue-500/10 text-slate-500'
+                      }
+                    }
+
+                    return (
+                      <button
+                        key={oIdx}
+                        type="button"
+                        disabled={feedbackState !== 'idle'}
+                        onClick={() => handleAnswerClick(oIdx)}
+                        className={`text-left px-4 py-3.5 rounded-xl text-xs sm:text-sm font-semibold border transition-all ${cls}`}
+                      >
+                        <span className="font-mono mr-2 opacity-75">{String.fromCharCode(65 + oIdx)}.</span>
+                        {opt}
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
 
               {/* Correct Feedback (Auto-Advances) */}
               {feedbackState === 'correct' && (
@@ -533,8 +937,18 @@ export default function AptitudePrepClient() {
                       Incorrect — Here&apos;s the Correct Answer &amp; Explanation
                     </span>
                     <span className="text-xs font-bold text-emerald-300 bg-emerald-500/15 px-2.5 py-1 rounded-full border border-emerald-400/30">
-                      Correct Answer: {String.fromCharCode(65 + currentQuestion.correctIndex)}.{' '}
-                      {currentQuestion.options[currentQuestion.correctIndex]}
+                      Correct Answer:{' '}
+                      {currentQuestion.questionType === 'numerical'
+                        ? currentQuestion.numericAnswer
+                        : currentQuestion.questionType === 'fill-blanks'
+                        ? currentQuestion.blankAnswer
+                        : currentQuestion.questionType === 'drag-drop'
+                        ? (currentQuestion.dragAnswerOrder || []).join(' → ')
+                        : currentQuestion.questionType === 'match-following'
+                        ? Object.entries(currentQuestion.matchAnswerMap || {})
+                            .map(([k, v]) => `${k} = ${v}`)
+                            .join(' | ')
+                        : `${String.fromCharCode(65 + currentQuestion.correctIndex)}. ${currentQuestion.options[currentQuestion.correctIndex]}`}
                     </span>
                   </div>
                   <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
