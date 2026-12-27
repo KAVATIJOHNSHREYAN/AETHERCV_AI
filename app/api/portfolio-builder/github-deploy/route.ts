@@ -74,15 +74,20 @@ export async function POST(req: NextRequest) {
       Authorization: `Bearer ${token}`,
       Accept: 'application/vnd.github+json',
       'Content-Type': 'application/json',
+      'User-Agent': 'AetherCV-AI-Portfolio-Builder',
       'X-GitHub-Api-Version': '2022-11-28',
     }
 
     // 1. Verify authenticated user
     const userRes = await fetch('https://api.github.com/user', { headers })
     if (!userRes.ok) {
+      const ghErr = await userRes.json().catch(() => ({}))
+      const reason = ghErr?.message ? ` (${ghErr.message})` : ''
       return NextResponse.json(
-        { error: 'Invalid GitHub token or insufficient permissions. Ensure the token has "repo" scope.' },
-        { status: 401 }
+        {
+          error: `GitHub rejected the token${reason}. Use a Classic PAT (ghp_...) with "repo" scope, or a Fine-grained PAT (github_pat_...) with Contents + Administration Read & Write.`,
+        },
+        { status: userRes.status === 401 ? 401 : 403 }
       )
     }
     const user = await userRes.json()
