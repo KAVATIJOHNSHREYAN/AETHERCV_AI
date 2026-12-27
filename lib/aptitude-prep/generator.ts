@@ -68,7 +68,7 @@ function lcm(a: number, b: number): number {
 }
 
 function genQuantQuestion(difficulty: AptitudeDifficulty): AptitudeQuestion {
-  const kind = difficulty === 'easy' ? randInt(1, 3) : randInt(1, 5)
+  const kind = difficulty === 'easy' ? randInt(1, 3) : difficulty === 'complex' ? randInt(1, 8) : randInt(1, 7)
   const id = `uq-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`
 
   if (kind === 1) {
@@ -189,6 +189,88 @@ function genQuantQuestion(difficulty: AptitudeDifficulty): AptitudeQuestion {
     }
   }
 
+  if (kind === 6) {
+    // 2-Year CI - SI Difference Shortcut: P * (R/100)^2
+    const r = pick([5, 10, 15, 20])
+    const base = randInt(2, 12)
+    const p = base * 1000
+    const diff = Number(((p * r * r) / 10000).toFixed(2))
+    const correct = `₹${diff}`
+    const { options, correctIndex } = shuffleWithCorrect(correct, [
+      `₹${diff + 10}`,
+      `₹${diff * 2}`,
+      `₹${Math.max(5, diff - 10)}`,
+      `₹${diff + 25}`,
+    ])
+    return {
+      id,
+      pillar: 'quant',
+      topic: 'Compound vs Simple Interest',
+      question: `What is the difference between Compound Interest and Simple Interest on ₹${p} at ${r}% per annum for 2 years?`,
+      options,
+      correctIndex,
+      shortcutExplanation: `2-Year CI - SI Shortcut = P × (R / 100)² = ${p} × (${r}/100)² = ${p} × ${(r * r) / 10000} = ₹${diff}.`,
+    }
+  }
+
+  if (kind === 7) {
+    // Ratio & Ages
+    const mult = randInt(3, 9)
+    const r1 = pick([2, 3, 4])
+    const r2 = r1 + pick([1, 2])
+    const years = pick([4, 5, 6, 8])
+    const ageA = r1 * mult
+    const ageB = r2 * mult
+    const sumFuture = ageA + ageB + 2 * years
+    const correct = `${ageA} years`
+    const { options, correctIndex } = shuffleWithCorrect(correct, [
+      `${ageB} years`,
+      `${ageA + years} years`,
+      `${ageA + 4} years`,
+      `${Math.max(4, ageA - 3)} years`,
+    ])
+    return {
+      id,
+      pillar: 'quant',
+      topic: 'Ratios & Ages',
+      question: `The present ages of A and B are in the ratio ${r1}:${r2}. After ${years} years, the sum of their ages will be ${sumFuture} years. What is A's present age?`,
+      options,
+      correctIndex,
+      shortcutExplanation: `Present sum of ages = ${sumFuture} - (2 × ${years}) = ${ageA + ageB}. Total ratio parts = ${r1} + ${r2} = ${r1 + r2}. So 1 part = ${mult}, and A's age = ${r1} × ${mult} = ${ageA} years.`,
+    }
+  }
+
+  if (kind === 8) {
+    // Pipes & Cisterns (Complex net fill rate)
+    const fillPairs: [number, number][] = [
+      [10, 15],
+      [12, 20],
+      [15, 30],
+      [20, 30],
+    ]
+    const [f1, f2] = pick(fillPairs)
+    const empty = f2 * 2
+    const total = lcm(lcm(f1, f2), empty)
+    const netRate = total / f1 + total / f2 - total / empty
+    const time = Number((total / netRate).toFixed(2))
+    const correct = `${time} hours`
+    const { options, correctIndex } = shuffleWithCorrect(correct, [
+      `${Number((time + 1.5).toFixed(2))} hours`,
+      `${Number((time + 3).toFixed(2))} hours`,
+      `${Math.max(1, Number((time - 1).toFixed(2)))} hours`,
+      `${f1} hours`,
+    ])
+    return {
+      id,
+      pillar: 'quant',
+      topic: 'Pipes & Cisterns (3-Pipe LCM)',
+      question: `Pipe A fills a tank in ${f1} hrs, Pipe B fills it in ${f2} hrs, and Pipe C empties it in ${empty} hrs. If all 3 are opened together, how long to fill the tank?`,
+      options,
+      correctIndex,
+      shortcutExplanation: `Total capacity = LCM(${f1}, ${f2}, ${empty}) = ${total} units. Net rate = +${total / f1} + ${total / f2} - ${total / empty} = ${netRate} units/hr → ${total} / ${netRate} = ${time} hours.`,
+    }
+  }
+
   // Average & Sum
   const count = randInt(4, 7)
   const avg = randInt(15, 45)
@@ -213,7 +295,7 @@ function genQuantQuestion(difficulty: AptitudeDifficulty): AptitudeQuestion {
 }
 
 function genReasoningQuestion(): AptitudeQuestion {
-  const kind = randInt(1, 3)
+  const kind = randInt(1, 5)
   const id = `ur-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`
 
   if (kind === 1) {
@@ -265,6 +347,56 @@ function genReasoningQuestion(): AptitudeQuestion {
       options,
       correctIndex,
       shortcutExplanation: `North and East form a 90° right angle. By Pythagoras Theorem: Shortest Distance = √(${a}² + ${b}²) = √(${a * a} + ${b * b}) = √${c * c} = ${c} km.`,
+    }
+  }
+
+  if (kind === 4) {
+    // Clock Angle Formula: |30H - 5.5M|
+    const hour = randInt(1, 11)
+    const minute = pick([10, 15, 20, 25, 30, 35, 40, 45, 50])
+    const raw = Math.abs(30 * hour - 5.5 * minute)
+    const angle = Math.min(raw, 360 - raw)
+    const correct = `${angle}°`
+    const { options, correctIndex } = shuffleWithCorrect(correct, [
+      `${angle + 15}°`,
+      `${Math.abs(angle - 12.5)}°`,
+      `${angle + 7.5}°`,
+      `${Math.min(180, angle + 22.5)}°`,
+    ])
+    return {
+      id,
+      pillar: 'reasoning',
+      topic: 'Clocks & Angles',
+      question: `What is the smaller angle between the hour hand and minute hand of a clock at ${hour}:${minute}?`,
+      options,
+      correctIndex,
+      shortcutExplanation: `Clock Angle Formula = |30H - 5.5M| = |30(${hour}) - 5.5(${minute})| = |${30 * hour} - ${5.5 * minute}| = ${raw}°. Smaller angle = min(${raw}°, ${360 - raw}°) = ${angle}°.`,
+    }
+  }
+
+  if (kind === 5) {
+    // Alternating Dual Series
+    const a0 = randInt(4, 15)
+    const d1 = randInt(3, 7)
+    const b0 = randInt(20, 40)
+    const d2 = randInt(2, 5)
+    const seq = [a0, b0, a0 + d1, b0 - d2, a0 + 2 * d1, b0 - 2 * d2]
+    const nextVal = a0 + 3 * d1
+    const correct = `${nextVal}`
+    const { options, correctIndex } = shuffleWithCorrect(correct, [
+      `${b0 - 3 * d2}`,
+      `${nextVal + d1}`,
+      `${nextVal - 2}`,
+      `${nextVal + 3}`,
+    ])
+    return {
+      id,
+      pillar: 'reasoning',
+      topic: 'Alternating Dual Series',
+      question: `Find the next term in the alternating series: ${seq.join(', ')}, ?`,
+      options,
+      correctIndex,
+      shortcutExplanation: `Split into two alternating series: Odd positions (${a0}, ${a0 + d1}, ${a0 + 2 * d1} → +${d1} each) and Even positions (${b0}, ${b0 - d2}, ${b0 - 2 * d2} → -${d2} each). The 7th term is an odd position: ${a0 + 2 * d1} + ${d1} = ${nextVal}.`,
     }
   }
 
@@ -345,10 +477,55 @@ const VERBAL_BANK: Omit<AptitudeQuestion, 'id'>[] = [
     correctIndex: 1,
     shortcutExplanation: 'Correlative conjunction rule: "Hardly / Scarcely" is ALWAYS paired with "when" (never "than"), and uses inverted verb order ("had he").',
   },
+  {
+    pillar: 'verbal',
+    topic: 'Vocabulary (Synonyms)',
+    question: 'Choose the word closest in meaning to "UBIQUITOUS":',
+    options: ['Rare', 'Omnipresent', 'Hidden', 'Outdated'],
+    correctIndex: 1,
+    shortcutExplanation: '"Ubiquitous" means present, appearing, or found everywhere — directly synonymous with "Omnipresent".',
+  },
+  {
+    pillar: 'verbal',
+    topic: 'Vocabulary (Antonyms)',
+    question: 'Choose the word opposite in meaning to "PRAGMATIC":',
+    options: ['Practical', 'Realistic', 'Idealistic', 'Sensible'],
+    correctIndex: 2,
+    shortcutExplanation: '"Pragmatic" means dealing with things sensibly and realistically. Its antonym is "Idealistic".',
+  },
+  {
+    pillar: 'verbal',
+    topic: 'Idioms & Phrases',
+    question: 'What does the idiom "to cut corners" mean in a professional context?',
+    options: [
+      'To optimize performance cleanly',
+      'To do something in the easiest or cheapest way, sacrificing quality',
+      'To finish a project ahead of schedule with extra testing',
+      'To delegate tasks to another team',
+    ],
+    correctIndex: 1,
+    shortcutExplanation: '"Cut corners" means skipping important steps to save time or money, usually reducing quality.',
+  },
+  {
+    pillar: 'verbal',
+    topic: 'Prepositions & Usage',
+    question: 'Choose the grammatically correct sentence:',
+    options: [
+      'She is senior than me by two years.',
+      'She is senior to me by two years.',
+      'She is more senior than me by two years.',
+      'She is senior from me by two years.',
+    ],
+    correctIndex: 1,
+    shortcutExplanation: 'Latin comparatives (senior, junior, superior, inferior, prior) ALWAYS take "to" — never "than" or "more".',
+  },
 ]
 
+const recentQuestionTexts: string[] = []
+
 function genVerbalQuestion(): AptitudeQuestion {
-  const item = pick(VERBAL_BANK)
+  const unseen = VERBAL_BANK.filter((item) => !recentQuestionTexts.includes(item.question))
+  const item = pick(unseen.length > 0 ? unseen : VERBAL_BANK)
   return {
     ...item,
     id: `uv-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
@@ -359,12 +536,24 @@ export function generateUnlimitedQuestion(
   pillar: 'all' | AptitudePillarId,
   difficulty: AptitudeDifficulty = 'intermediate'
 ): AptitudeQuestion {
-  const chosen: AptitudePillarId =
-    pillar === 'all' ? pick(['quant', 'reasoning', 'verbal']) : pillar
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const chosen: AptitudePillarId =
+      pillar === 'all' ? pick(['quant', 'reasoning', 'verbal']) : pillar
 
-  if (chosen === 'quant') return genQuantQuestion(difficulty)
-  if (chosen === 'reasoning') return genReasoningQuestion()
-  return genVerbalQuestion()
+    const q =
+      chosen === 'quant'
+        ? genQuantQuestion(difficulty)
+        : chosen === 'reasoning'
+        ? genReasoningQuestion()
+        : genVerbalQuestion()
+
+    if (!recentQuestionTexts.includes(q.question) || attempt === 7) {
+      recentQuestionTexts.push(q.question)
+      if (recentQuestionTexts.length > 40) recentQuestionTexts.shift()
+      return q
+    }
+  }
+  return genQuantQuestion(difficulty)
 }
 
 export function generateMockTest(
@@ -372,5 +561,16 @@ export function generateMockTest(
   difficulty: AptitudeDifficulty,
   count: number
 ): AptitudeQuestion[] {
-  return Array.from({ length: count }, () => generateUnlimitedQuestion(pillar, difficulty))
+  const seenInTest = new Set<string>()
+  const result: AptitudeQuestion[] = []
+  let guard = 0
+  while (result.length < count && guard < count * 6) {
+    guard++
+    const q = generateUnlimitedQuestion(pillar, difficulty)
+    if (!seenInTest.has(q.question)) {
+      seenInTest.add(q.question)
+      result.push(q)
+    }
+  }
+  return result
 }
