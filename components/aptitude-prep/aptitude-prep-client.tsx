@@ -288,6 +288,128 @@ export default function AptitudePrepClient() {
     setCompletedWeeks((prev) => (prev.includes(week) ? prev.filter((w) => w !== week) : [...prev, week]))
   }
 
+  const appendCreatorBackPage = (doc: any) => {
+    doc.addPage()
+
+    // Full-bleed dark navy top hero
+    doc.setFillColor(12, 22, 43)
+    doc.rect(0, 0, 210, 82, 'F')
+
+    // Decorative indigo-blue accent stripe
+    doc.setFillColor(77, 72, 230)
+    doc.rect(0, 82, 210, 3, 'F')
+
+    // Monogram circle badge
+    doc.setFillColor(37, 99, 235)
+    doc.circle(105, 30, 14, 'F')
+    doc.setDrawColor(129, 140, 248)
+    doc.setLineWidth(0.8)
+    doc.circle(105, 30, 16, 'S')
+    doc.setTextColor(255, 255, 255)
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(14)
+    doc.text('KJS', 105, 32, { align: 'center' })
+
+    // Creator Name & Subtitle
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(20)
+    doc.setTextColor(255, 255, 255)
+    doc.text('Kavati John Shreyan', 105, 58, { align: 'center' })
+
+    doc.setFont('helvetica', 'normal')
+    doc.setFontSize(10.5)
+    doc.setTextColor(148, 163, 184)
+    doc.text('Creator & Developer  |  AETHERCV AI Placement & Career Suite', 105, 67, { align: 'center' })
+
+    // Section heading
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(11)
+    doc.setTextColor(30, 41, 59)
+    doc.text('CONNECT & EXPLORE THE PROJECT', 105, 102, { align: 'center' })
+
+    doc.setDrawColor(77, 72, 230)
+    doc.setLineWidth(0.7)
+    doc.line(82, 106, 128, 106)
+
+    // 3 Graphical Contact Cards
+    const cards = [
+      {
+        badge: 'GH',
+        badgeRgb: [15, 23, 42] as [number, number, number],
+        label: 'GITHUB REPOSITORY',
+        value: 'github.com/KAVATIJOHNSHREYAN/AETHERCV_AI',
+        url: 'https://github.com/KAVATIJOHNSHREYAN/AETHERCV_AI',
+      },
+      {
+        badge: 'in',
+        badgeRgb: [10, 102, 194] as [number, number, number],
+        label: 'LINKEDIN PROFILE',
+        value: 'linkedin.com/in/kavati-john-shreyan-956a35366',
+        url: 'https://www.linkedin.com/in/kavati-john-shreyan-956a35366/',
+      },
+      {
+        badge: '@',
+        badgeRgb: [153, 27, 27] as [number, number, number],
+        label: 'GMAIL CONTACT',
+        value: 'johnshreyan83@gmail.com',
+        url: 'mailto:johnshreyan83@gmail.com',
+      },
+    ]
+
+    let cardY = 118
+    const cardX = 22
+    const cardW = 166
+    const cardH = 28
+
+    cards.forEach((c) => {
+      // Card container
+      doc.setFillColor(248, 250, 252)
+      doc.setDrawColor(203, 213, 225)
+      doc.setLineWidth(0.5)
+      doc.roundedRect(cardX, cardY, cardW, cardH, 4, 4, 'FD')
+
+      // Left colored accent bar
+      doc.setFillColor(c.badgeRgb[0], c.badgeRgb[1], c.badgeRgb[2])
+      doc.roundedRect(cardX, cardY, 4, cardH, 2, 2, 'F')
+
+      // Icon badge circle
+      doc.setFillColor(c.badgeRgb[0], c.badgeRgb[1], c.badgeRgb[2])
+      doc.circle(cardX + 18, cardY + cardH / 2, 7.5, 'F')
+      doc.setTextColor(255, 255, 255)
+      doc.setFont('helvetica', 'bold')
+      doc.setFontSize(10)
+      doc.text(c.badge, cardX + 18, cardY + cardH / 2 + 1.5, { align: 'center' })
+
+      // Label
+      doc.setFont('helvetica', 'bold')
+      doc.setFontSize(8)
+      doc.setTextColor(100, 116, 139)
+      doc.text(c.label, cardX + 31, cardY + 10.5)
+
+      // Clickable Link Value
+      doc.setFont('helvetica', 'bold')
+      doc.setFontSize(10.5)
+      doc.setTextColor(37, 99, 235)
+      doc.textWithLink(c.value, cardX + 31, cardY + 19, { url: c.url })
+
+      cardY += cardH + 10
+    })
+
+    // Bottom Motivational / Branding Box
+    doc.setFillColor(238, 242, 255)
+    doc.setDrawColor(165, 180, 252)
+    doc.setLineWidth(0.4)
+    doc.roundedRect(22, 238, 166, 26, 4, 4, 'FD')
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(10)
+    doc.setTextColor(49, 46, 129)
+    doc.text('AETHERCV AI - Built for Campus & Tech Placements', 105, 248, { align: 'center' })
+    doc.setFont('helvetica', 'normal')
+    doc.setFontSize(8.5)
+    doc.setTextColor(71, 85, 105)
+    doc.text('Star the repository on GitHub and connect on LinkedIn for updates & new modules.', 105, 256, { align: 'center' })
+  }
+
   const handleExportFlowchartPdf = async () => {
     const { jsPDF } = await import('jspdf')
     const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' })
@@ -395,6 +517,7 @@ export default function AptitudePrepClient() {
       y += boxH + 8
     })
 
+    appendCreatorBackPage(doc)
     doc.save('aethercv-aptitude-flowchart.pdf')
   }
 
@@ -596,6 +719,8 @@ export default function AptitudePrepClient() {
 
       y += boxH + 8
     })
+
+    appendCreatorBackPage(doc)
 
     // Add page numbers on all pages
     const totalPages = doc.getNumberOfPages()
