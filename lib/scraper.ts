@@ -506,11 +506,12 @@ export interface ErpCgpaResult {
 export async function fetchCgpaFromErp(session: ScraperSession): Promise<ErpCgpaResult> {
   const jar = arrayToJar(session.cookies);
 
+  const MY_CGPA_URL = `${ERP_URL}/index.php?r=studentinfo%2Fstudentendexamresult%2Fsearchgetmycgpa`;
+
   const candidatePaths = [
+    MY_CGPA_URL,
+    `${ERP_URL}/index.php?r=studentinfo%2Fstudentendexamresult%2Findex`,
     `${ERP_URL}/index.php?r=site%2Findex`,
-    `${ERP_URL}/index.php?r=studentinfo%2Fstudentcgpa%2Findex`,
-    `${ERP_URL}/index.php?r=studentinfo%2Fstudentprofile%2Findex`,
-    `${ERP_URL}/index.php?r=exam%2Fstudentresults%2Findex`,
   ];
 
   const discoveredUrls = new Set<string>(candidatePaths);
@@ -525,71 +526,75 @@ export async function fetchCgpaFromErp(session: ScraperSession): Promise<ErpCgpa
 
     const $ = cheerio.load(html);
 
-    $('a[href]').each((_, el) => {
-      const href = $(el).attr('href') || '';
-      const text = $(el).text().toLowerCase();
-      if (
-        /cgpa|sgpa|grade|result|transcript|academic|mark/i.test(href) ||
-        /cgpa|sgpa|grade sheet|result|transcript/i.test(text)
-      ) {
-        try {
-          const full = new URL(href, ERP_URL).toString().replace(/^http:\/\//i, 'https://');
-          if (full.startsWith(ERP_URL)) discoveredUrls.add(full);
-        } catch {
-          // ignore invalid URLs
-        }
-      }
-    });
-
+    // 1. Extract overall CGPA from text or table cells
     const bodyText = $('body').text().replace(/\s+/g, ' ');
-    const cgpaMatch = bodyText.match(/(?:Cumulative\s+Grade\s+Point\s+Average|CGPA)\s*[:\-]?\s*([0-9](?:\.[0-9]{1,3})?|10(?:\.0{1,2})?)/i);
+    const cgpaMatch = bodyText.match(
+      /(?:Cumulative\s+Grade\s+Point\s+Average|Overall\s+CGPA|My\s+CGPA|CGPA)\s*[:=\-]?\s*([0-9](?:\.[0-9]{1,3})?|10(?:\.0{1,2})?)/i
+    );
     if (cgpaMatch && detectedCgpa === undefined) {
       const val = parseFloat(cgpaMatch[1]);
       if (!isNaN(val) && val > 0 && val <= 10) detectedCgpa = val;
     }
 
-    const creditsMatch = bodyText.match(/(?:Total\s+Credits|Credits\s+Earned|Registered\s+Credits)\s*[:\-]?\s*(\d{2,3}(?:\.\d+)?)/i);
+    // 2. Extract total credits if present
+    const creditsMatch = bodyText.match(
+      /(?:Total\s+Credits|Credits\s+Earned|Registered\s+Credits|Earned\s+Credits)\s*[:=\-]?\s*(\d{1,3}(?:\.\d+)?)/i
+    );
     if (creditsMatch && detectedCredits === undefined) {
       const val = parseFloat(creditsMatch[1]);
       if (!isNaN(val) && val > 0) detectedCredits = val;
     }
 
+    // 3. Extract semester-wise SGPA / CGPA tables (handles both <th> and first <tr> headers)
     $('table').each((_, table) => {
-      const headers = $(table)
-        .find('th')
+      let headers = $(table)
+        .find('thead th, tr:first-child th')
         .map((__, th) => $(th).text().trim().toLowerCase())
         .get();
 
-      const hasSgpaCol = headers.some((h) => /sgpa|gpa|grade\s*point/i.test(h));
-      if (!hasSgpaCol) return;
+      if (headers.length === 0) {
+        headers = $(table)
+          .find('tr:first-child td')
+          .map((__, td) => $(td).text().trim().toLowerCase())
+          .get();
+      }
 
-      const sgpaIdx = headers.findIndex((h) => /sgpa|gpa/i.test(h));
+      const sgpaIdx = headers.findIndex((h) => /sgpa|gpa|grade\s*point/i.test(h));
+      const cgpaColIdx = headers.findIndex((h) => /cgpa/i.test(h));
       const creditIdx = headers.findIndex((h) => /credit/i.test(h));
       const semIdx = headers.findIndex((h) => /sem|term|year/i.test(h));
 
-      $(table)
-        .find('tbody tr')
-        .each((rIdx, tr) => {
-          const cells = $(tr)
-            .find('td')
-            .map((__, td) => $(td).text().trim())
-            .get();
-          if (cells.length === 0) return;
+      if (sgpaIdx < 0 && cgpaColIdx < 0) return;
 
-          const sgpaVal = parseFloat(cells[sgpaIdx] || '');
-          if (isNaN(sgpaVal) || sgpaVal <= 0 || sgpaVal > 10) return;
+      const rows = $(table).find('tbody tr').length > 0 ? $(table).find('tbody tr') : $(table).find('tr').slice(1);
+      rows.each((rIdx, tr) => {
+        const cells = $(tr)
+          .find('td')
+          .map((__, td) => $(td).text().trim())
+          .get();
+        if (cells.length === 0) return;
 
-          const creditVal = creditIdx >= 0 ? parseFloat(cells[creditIdx] || '') : 20;
-          const semName = semIdx >= 0 && cells[semIdx] ? cells[semIdx] : `Semester ${rIdx + 1}`;
+        // If table has a CGPA column, capture the latest valid CGPA
+        if (cgpaColIdx >= 0) {
+          const cVal = parseFloat(cells[cgpaColIdx] || '');
+          if (!isNaN(cVal) && cVal > 0 && cVal <= 10) detectedCgpa = cVal;
+        }
 
-          if (!parsedSemesters.some((s) => s.name === semName)) {
-            parsedSemesters.push({
-              name: semName,
-              credits: !isNaN(creditVal) && creditVal > 0 ? creditVal : 20,
-              sgpa: sgpaVal,
-            });
-          }
-        });
+        const scoreIdx = sgpaIdx >= 0 ? sgpaIdx : cgpaColIdx;
+        const sgpaVal = parseFloat(cells[scoreIdx] || '');
+        if (isNaN(sgpaVal) || sgpaVal <= 0 || sgpaVal > 10) return;
+
+        const creditVal = creditIdx >= 0 ? parseFloat(cells[creditIdx] || '') : 20;
+        const semName = semIdx >= 0 && cells[semIdx] ? cells[semIdx] : `Semester ${rIdx + 1}`;
+
+        if (!parsedSemesters.some((s) => s.name === semName)) {
+          parsedSemesters.push({
+            name: semName,
+            credits: !isNaN(creditVal) && creditVal > 0 ? creditVal : 20,
+            sgpa: sgpaVal,
+          });
+        }
+      });
     });
 
     return { isLoginPage: false };
