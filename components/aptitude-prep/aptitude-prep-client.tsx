@@ -291,130 +291,184 @@ export default function AptitudePrepClient() {
   const appendCreatorBackPage = (doc: any) => {
     doc.addPage()
 
-    // Full-bleed dark navy top hero
-    doc.setFillColor(12, 22, 43)
-    doc.rect(0, 0, 210, 82, 'F')
+    // Soft pearl-slate editorial canvas
+    doc.setFillColor(246, 248, 252)
+    doc.rect(0, 0, 210, 297, 'F')
 
-    // Decorative indigo-blue accent stripe
-    doc.setFillColor(77, 72, 230)
-    doc.rect(0, 82, 210, 3, 'F')
+    // Subtle decorative corner ribbons (top-right & bottom-left)
+    doc.setFillColor(226, 232, 240)
+    doc.triangle(0, 297, 55, 297, 0, 245, 'F')
+    doc.setFillColor(238, 242, 255)
+    doc.triangle(210, 297, 150, 297, 210, 240, 'F')
 
-    // Monogram circle badge
-    doc.setFillColor(37, 99, 235)
-    doc.circle(105, 30, 14, 'F')
+    // Full-bleed Obsidian-Navy Designer Hero
+    doc.setFillColor(10, 15, 34)
+    doc.rect(0, 0, 210, 92, 'F')
+
+    // Layered geometric designer accents inside hero
+    doc.setFillColor(30, 27, 75)
+    doc.triangle(0, 0, 78, 0, 0, 92, 'F')
+    doc.setFillColor(127, 29, 29)
+    doc.triangle(210, 0, 148, 0, 210, 92, 'F')
+    doc.setFillColor(15, 23, 42)
+    doc.circle(182, 22, 26, 'F')
+
+    // Dual luxury accent divider (Crimson-Indigo + Gold hairline)
+    doc.setFillColor(79, 70, 229)
+    doc.rect(0, 92, 140, 2.8, 'F')
+    doc.setFillColor(153, 27, 27)
+    doc.rect(140, 92, 70, 2.8, 'F')
+    doc.setFillColor(212, 175, 55)
+    doc.rect(0, 94.8, 210, 0.7, 'F')
+
+    // Concentric Monogram Emblem (KJS)
+    doc.setDrawColor(212, 175, 55)
+    doc.setLineWidth(0.5)
+    doc.circle(105, 31, 17.5, 'S')
     doc.setDrawColor(129, 140, 248)
-    doc.setLineWidth(0.8)
-    doc.circle(105, 30, 16, 'S')
+    doc.setLineWidth(0.9)
+    doc.circle(105, 31, 15, 'S')
+    doc.setFillColor(37, 99, 235)
+    doc.circle(105, 31, 13, 'F')
     doc.setTextColor(255, 255, 255)
     doc.setFont('helvetica', 'bold')
-    doc.setFontSize(14)
-    doc.text('KJS', 105, 32, { align: 'center' })
+    doc.setFontSize(13.5)
+    doc.text('KJS', 105, 33, { align: 'center' })
 
-    // Creator Name & Subtitle
+    // Creator Name & Role
     doc.setFont('helvetica', 'bold')
-    doc.setFontSize(20)
+    doc.setFontSize(21)
     doc.setTextColor(255, 255, 255)
-    doc.text('Kavati John Shreyan', 105, 58, { align: 'center' })
+    doc.text('KAVATI JOHN SHREYAN', 105, 61, { align: 'center' })
 
     doc.setFont('helvetica', 'normal')
-    doc.setFontSize(10.5)
-    doc.setTextColor(148, 163, 184)
-    doc.text('Creator & Developer  |  AETHERCV AI Placement & Career Suite', 105, 67, { align: 'center' })
+    doc.setFontSize(10)
+    doc.setTextColor(203, 213, 225)
+    doc.text('Creator & Developer  |  AETHERCV AI Placement & Career Suite', 105, 70, { align: 'center' })
 
-    // Section heading
+    // Pill tag inside hero
+    doc.setFillColor(30, 41, 59)
+    doc.setDrawColor(99, 102, 241)
+    doc.setLineWidth(0.4)
+    doc.roundedRect(68, 76, 74, 8, 4, 4, 'FD')
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(7.5)
+    doc.setTextColor(199, 210, 254)
+    doc.text('OFFICIAL PORTFOLIO & LINKS', 105, 81.3, { align: 'center' })
+
+    // Section Title
     doc.setFont('helvetica', 'bold')
     doc.setFontSize(11)
-    doc.setTextColor(30, 41, 59)
-    doc.text('CONNECT & EXPLORE THE PROJECT', 105, 102, { align: 'center' })
+    doc.setTextColor(15, 23, 42)
+    doc.text('CONNECT & EXPLORE', 105, 112, { align: 'center' })
+    doc.setDrawColor(212, 175, 55)
+    doc.setLineWidth(0.8)
+    doc.line(86, 115.5, 124, 115.5)
 
-    doc.setDrawColor(77, 72, 230)
-    doc.setLineWidth(0.7)
-    doc.line(82, 106, 128, 106)
-
-    // 4 Graphical Contact Cards
+    // 2x2 Designer Bento Grid Cards
     const cards = [
       {
         badge: 'WEB',
-        badgeRgb: [77, 72, 230] as [number, number, number],
-        label: 'PORTFOLIO WEBSITE (LAPTOP FORMAT)',
+        accent: [67, 56, 202] as [number, number, number],
+        tint: [238, 242, 255] as [number, number, number],
+        label: 'PORTFOLIO (LAPTOP FORMAT)',
         value: 'kavatijohnshreyan-github-io.vercel.app',
         url: 'https://kavatijohnshreyan-github-io.vercel.app/',
       },
       {
         badge: 'GH',
-        badgeRgb: [15, 23, 42] as [number, number, number],
+        accent: [15, 23, 42] as [number, number, number],
+        tint: [241, 245, 249] as [number, number, number],
         label: 'GITHUB PROFILE',
         value: 'github.com/KAVATIJOHNSHREYAN',
         url: 'https://github.com/KAVATIJOHNSHREYAN',
       },
       {
         badge: 'in',
-        badgeRgb: [10, 102, 194] as [number, number, number],
+        accent: [3, 105, 161] as [number, number, number],
+        tint: [224, 242, 254] as [number, number, number],
         label: 'LINKEDIN PROFILE',
         value: 'linkedin.com/in/kavati-john-shreyan-956a35366',
         url: 'https://www.linkedin.com/in/kavati-john-shreyan-956a35366/',
       },
       {
         badge: '@',
-        badgeRgb: [153, 27, 27] as [number, number, number],
+        accent: [136, 19, 55] as [number, number, number],
+        tint: [255, 241, 242] as [number, number, number],
         label: 'GMAIL CONTACT',
         value: 'johnshreyan83@gmail.com',
         url: 'mailto:johnshreyan83@gmail.com',
       },
     ]
 
-    let cardY = 113
-    const cardX = 22
-    const cardW = 166
-    const cardH = 24
+    const gridStartX = 16
+    const gridStartY = 126
+    const colGap = 8
+    const rowGap = 9
+    const cardW = 85
+    const cardH = 44
 
-    cards.forEach((c) => {
-      // Card container
-      doc.setFillColor(248, 250, 252)
+    cards.forEach((c, idx) => {
+      const col = idx % 2
+      const row = Math.floor(idx / 2)
+      const cx = gridStartX + col * (cardW + colGap)
+      const cy = gridStartY + row * (cardH + rowGap)
+
+      // Subtle soft shadow
+      doc.setFillColor(226, 232, 240)
+      doc.roundedRect(cx + 1.2, cy + 1.4, cardW, cardH, 4, 4, 'F')
+
+      // White card surface
+      doc.setFillColor(255, 255, 255)
       doc.setDrawColor(203, 213, 225)
-      doc.setLineWidth(0.5)
-      doc.roundedRect(cardX, cardY, cardW, cardH, 4, 4, 'FD')
+      doc.setLineWidth(0.4)
+      doc.roundedRect(cx, cy, cardW, cardH, 4, 4, 'FD')
 
-      // Left colored accent bar
-      doc.setFillColor(c.badgeRgb[0], c.badgeRgb[1], c.badgeRgb[2])
-      doc.roundedRect(cardX, cardY, 4, cardH, 2, 2, 'F')
+      // Top colored accent bar
+      doc.setFillColor(c.accent[0], c.accent[1], c.accent[2])
+      doc.roundedRect(cx, cy, cardW, 3.2, 2, 2, 'F')
 
-      // Icon badge circle
-      doc.setFillColor(c.badgeRgb[0], c.badgeRgb[1], c.badgeRgb[2])
-      doc.circle(cardX + 17, cardY + cardH / 2, 7, 'F')
+      // Tinted badge pill
+      doc.setFillColor(c.tint[0], c.tint[1], c.tint[2])
+      doc.circle(cx + 13, cy + 16, 6.8, 'F')
+      doc.setFillColor(c.accent[0], c.accent[1], c.accent[2])
+      doc.circle(cx + 13, cy + 16, 5.4, 'F')
       doc.setTextColor(255, 255, 255)
       doc.setFont('helvetica', 'bold')
-      doc.setFontSize(c.badge.length > 2 ? 7.5 : 10)
-      doc.text(c.badge, cardX + 17, cardY + cardH / 2 + 1.3, { align: 'center' })
+      doc.setFontSize(c.badge.length > 2 ? 6.8 : 9)
+      doc.text(c.badge, cx + 13, cy + 17.3, { align: 'center' })
 
-      // Label
+      // Micro label
       doc.setFont('helvetica', 'bold')
-      doc.setFontSize(7.8)
+      doc.setFontSize(7.4)
       doc.setTextColor(100, 116, 139)
-      doc.text(c.label, cardX + 30, cardY + 9.2)
+      doc.text(c.label, cx + 23, cy + 17)
 
-      // Clickable Link Value
+      // Clickable URL (wrapped cleanly if long)
       doc.setFont('helvetica', 'bold')
-      doc.setFontSize(10)
-      doc.setTextColor(37, 99, 235)
-      doc.textWithLink(c.value, cardX + 30, cardY + 17, { url: c.url })
-
-      cardY += cardH + 7
+      doc.setFontSize(8.2)
+      doc.setTextColor(c.accent[0], c.accent[1], c.accent[2])
+      const linkLines: string[] = doc.splitTextToSize(c.value, cardW - 12)
+      doc.textWithLink(linkLines[0], cx + 6, cy + 31.5, { url: c.url })
+      if (linkLines[1]) {
+        doc.textWithLink(linkLines[1], cx + 6, cy + 36.5, { url: c.url })
+      }
     })
 
-    // Bottom Motivational / Branding Box
-    doc.setFillColor(238, 242, 255)
-    doc.setDrawColor(165, 180, 252)
-    doc.setLineWidth(0.4)
-    doc.roundedRect(22, 244, 166, 24, 4, 4, 'FD')
+    // Luxury Dark Editorial Footer Banner
+    doc.setFillColor(15, 23, 42)
+    doc.roundedRect(16, 236, 178, 34, 5, 5, 'F')
+    doc.setFillColor(212, 175, 55)
+    doc.roundedRect(16, 236, 178, 1.5, 1, 1, 'F')
+
     doc.setFont('helvetica', 'bold')
-    doc.setFontSize(10)
-    doc.setTextColor(49, 46, 129)
-    doc.text('AETHERCV AI - Built for Campus & Tech Placements', 105, 253.5, { align: 'center' })
+    doc.setFontSize(11)
+    doc.setTextColor(255, 255, 255)
+    doc.text('AETHERCV AI  -  Built for Campus & Tech Placements', 105, 249, { align: 'center' })
     doc.setFont('helvetica', 'normal')
     doc.setFontSize(8.5)
-    doc.setTextColor(71, 85, 105)
-    doc.text('Star the repository on GitHub and connect on LinkedIn for updates & new modules.', 105, 261.5, { align: 'center' })
+    doc.setTextColor(148, 163, 184)
+    doc.text('Explore my portfolio, follow on GitHub, and connect on LinkedIn for updates.', 105, 258, { align: 'center' })
   }
 
   const handleExportFlowchartPdf = async () => {
