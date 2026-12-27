@@ -5,7 +5,6 @@ import { useSearchParams } from 'next/navigation'
 import Cookies from 'js-cookie'
 import type { ExamPortalResult, ExamPortalSectionId } from '@/lib/scraper'
 import {
-  Award,
   ClipboardList,
   Loader2,
   Lock,
@@ -24,12 +23,6 @@ const EXAM_SECTIONS: {
   icon: any
 }[] = [
   {
-    id: 'end-exam-result',
-    title: 'End Exam Result',
-    subtitle: 'Published semester grades, SGPA, and end-semester exam results directly inside AetherCV.',
-    icon: Award,
-  },
-  {
     id: 'exam-seating-room',
     title: 'Exam Seating Room',
     subtitle: 'Live room number, block, seat allotment, and exam schedule directly inside AetherCV.',
@@ -39,10 +32,7 @@ const EXAM_SECTIONS: {
 
 export default function ExamPortalClient() {
   const searchParams = useSearchParams()
-  const initialTab = (searchParams.get('tab') as ExamPortalSectionId) || 'end-exam-result'
-  const [activeSection, setActiveSection] = useState<ExamPortalSectionId>(
-    EXAM_SECTIONS.some((s) => s.id === initialTab) ? initialTab : 'end-exam-result'
-  )
+  const [activeSection] = useState<ExamPortalSectionId>('exam-seating-room')
 
   // Live ERP session & data state
   const [isAuthenticated, setIsAuthenticated] = useState(false)
@@ -62,10 +52,7 @@ export default function ExamPortalClient() {
   const [deviceId, setDeviceId] = useState('')
 
   useEffect(() => {
-    const tab = searchParams.get('tab') as ExamPortalSectionId | null
-    if (tab && EXAM_SECTIONS.some((s) => s.id === tab)) {
-      setActiveSection(tab)
-    }
+    void searchParams
   }, [searchParams])
 
   const fetchCaptcha = useCallback(async () => {
@@ -276,7 +263,7 @@ export default function ExamPortalClient() {
                 Exam Section
               </h1>
               <p className="text-xs sm:text-sm text-slate-400 mt-1">
-                View your End Exam Result and Exam Seating Room directly inside AetherCV AI — no need to open the ERP website.
+                View your live Exam Seating Room directly inside AetherCV AI — no need to open the ERP website.
               </p>
             </div>
 
@@ -303,33 +290,7 @@ export default function ExamPortalClient() {
           </div>
         </div>
 
-        {/* 2 Separate Section Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {EXAM_SECTIONS.map((sec) => {
-            const Icon = sec.icon
-            const active = activeSection === sec.id
-            return (
-              <button
-                key={sec.id}
-                type="button"
-                onClick={() => setActiveSection(sec.id)}
-                className={`text-left p-4 rounded-2xl border transition-all ${
-                  active
-                    ? 'bg-gradient-to-r from-[#4D48E6] to-[#2662EB] text-white border-transparent shadow-[0_0_22px_rgba(77,72,230,0.35)]'
-                    : 'bg-[#0C162B]/90 border-blue-500/20 hover:border-blue-400/45 text-slate-200'
-                }`}
-              >
-                <div className="flex items-center gap-2.5 mb-1.5">
-                  <Icon className={`w-4 h-4 ${active ? 'text-white' : 'text-sky-400'}`} />
-                  <span className="text-sm font-bold">{sec.title}</span>
-                </div>
-                <p className={`text-[11px] leading-relaxed ${active ? 'text-white/90' : 'text-slate-400'}`}>
-                  {sec.subtitle}
-                </p>
-              </button>
-            )
-          })}
-        </div>
+        {/* Active Section Header */}
 
         {/* INLINE KL ERP LOGIN (When not signed in yet) */}
         {!isAuthenticated ? (

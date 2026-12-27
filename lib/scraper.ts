@@ -643,9 +643,7 @@ export async function fetchCgpaFromErp(session: ScraperSession): Promise<ErpCgpa
   };
 }
 
-export type ExamPortalSectionId =
-  | 'end-exam-result'
-  | 'exam-seating-room';
+export type ExamPortalSectionId = 'exam-seating-room';
 
 export interface ExamPortalTable {
   headers: string[];
@@ -671,14 +669,6 @@ const EXAM_SECTION_CONFIG: Record<
   ExamPortalSectionId,
   { title: string; labelPattern: RegExp; fallbackPaths: string[] }
 > = {
-  'end-exam-result': {
-    title: 'End Exam Result',
-    labelPattern: /end\s*exam\s*result/i,
-    fallbackPaths: [
-      `${ERP_URL}/index.php?r=studentinfo%2Fstudentendexamresult%2Fsearchgetmycgpa`,
-      `${ERP_URL}/index.php?r=studentinfo%2Fstudentendexamresult%2Findex`,
-    ],
-  },
   'exam-seating-room': {
     title: 'Exam Seating Room',
     labelPattern: /exam\s*seating\s*room|seating\s*plan|seating/i,

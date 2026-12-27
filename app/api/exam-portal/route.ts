@@ -3,7 +3,6 @@ import { ExamPortalSectionId, fetchExamPortalData, ScraperSession } from '@/lib/
 import { decodeSession } from '@/lib/session'
 
 const VALID_SECTIONS: ExamPortalSectionId[] = [
-  'end-exam-result',
   'exam-seating-room',
 ]
 

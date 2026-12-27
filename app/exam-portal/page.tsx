@@ -5,7 +5,7 @@ import ExamPortalClient from '@/components/exam-portal/exam-portal-client'
 export const metadata: Metadata = {
   title: 'KL ERP Exam Portal | AETHERCV AI',
   description:
-    'Access End Exam Result and Exam Seating Room directly from your KL University ERP session.',
+    'Access your live Exam Seating Room directly from your KL University ERP session inside AetherCV AI.',
 }
 
 export default function ExamPortalPage() {

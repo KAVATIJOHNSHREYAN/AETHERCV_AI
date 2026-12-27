@@ -6,7 +6,7 @@ import Image from "next/image"
 import { usePathname } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { ModeToggle } from "@/components/mode-toggle"
-import { Menu, X, Laptop, Smartphone, ChevronDown, Calculator, FileText, SearchCheck, Mail, Linkedin, Github, LogIn, Camera, Sparkles, UserCheck, Target, DollarSign, Globe, Code2, Award, MapPin } from "lucide-react"
+import { Menu, X, Laptop, Smartphone, ChevronDown, Calculator, FileText, SearchCheck, Mail, Linkedin, Github, LogIn, Camera, Sparkles, UserCheck, Target, DollarSign, Globe, Code2, MapPin } from "lucide-react"
 import { motion, AnimatePresence } from "framer-motion"
 import { DeviceCompatibilityModal } from "@/components/device-compatibility-modal"
 
@@ -68,7 +68,6 @@ export default function Header() {
     {
       name: 'Exam Section',
       subItems: [
-        { name: 'End Exam Result', href: '/exam-portal?tab=end-exam-result', icon: Award, badge: 'ERP' },
         { name: 'Exam Seating Room', href: '/exam-portal?tab=exam-seating-room', icon: MapPin, badge: 'Live' },
       ],
     },
