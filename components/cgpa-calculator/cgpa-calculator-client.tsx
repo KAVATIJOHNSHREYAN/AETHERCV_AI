@@ -207,9 +207,25 @@ export default function CgpaCalculatorClient() {
             </div>
 
             <div className="p-3.5 rounded-xl bg-[#111D34] border border-blue-500/20">
-              <div className="text-[11px] text-slate-400 font-semibold">Current Sem SGPA</div>
-              <div className="text-2xl font-extrabold text-sky-300 mt-0.5">{sgpaStats.sgpa.toFixed(2)}</div>
-              <div className="text-[11px] text-slate-400 font-mono mt-0.5">{sgpaStats.totalCredits} credits</div>
+              {activeTab === 'sgpa' ? (
+                <>
+                  <div className="text-[11px] text-slate-400 font-semibold">Current Sem SGPA (Courses)</div>
+                  <div className="text-2xl font-extrabold text-sky-300 mt-0.5">{sgpaStats.sgpa.toFixed(2)}</div>
+                  <div className="text-[11px] text-slate-400 font-mono mt-0.5">{sgpaStats.totalCredits} credits</div>
+                </>
+              ) : (
+                <>
+                  <div className="text-[11px] text-slate-400 font-semibold">
+                    Latest Sem SGPA {semesters.length > 0 ? `(${semesters[semesters.length - 1].name})` : ''}
+                  </div>
+                  <div className="text-2xl font-extrabold text-sky-300 mt-0.5">
+                    {semesters.length > 0 ? semesters[semesters.length - 1].sgpa.toFixed(2) : sgpaStats.sgpa.toFixed(2)}
+                  </div>
+                  <div className="text-[11px] text-slate-400 font-mono mt-0.5">
+                    {semesters.length > 0 ? `${semesters[semesters.length - 1].credits} credits` : `${sgpaStats.totalCredits} credits`}
+                  </div>
+                </>
+              )}
             </div>
 
             <div className="p-3.5 rounded-xl bg-[#111D34] border border-indigo-400/35">
