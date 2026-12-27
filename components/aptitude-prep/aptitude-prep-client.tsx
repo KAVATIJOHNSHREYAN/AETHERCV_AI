@@ -183,20 +183,114 @@ export default function AptitudePrepClient() {
     setCompletedWeeks((prev) => (prev.includes(week) ? prev.filter((w) => w !== week) : [...prev, week]))
   }
 
-  const handleExportRoadmap = () => {
-    const lines = [
-      '# AETHERCV AI — 6-Week Aptitude, Reasoning & Verbal Roadmap',
-      '',
-      ...APTITUDE_ROADMAP.map(
-        (w) =>
-          `## Week ${w.week}: ${w.title} (${w.pillarFocus})\n- **Topics:** ${w.topics.join(', ')}\n- **Daily Target:** ${w.dailyTarget}\n- **Milestone:** ${w.milestone}\n`
-      ),
-    ]
-    const blob = new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' })
+  const handleExportFlowchartPdf = async () => {
+    const { jsPDF } = await import('jspdf')
+    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' })
+
+    // Header Banner
+    doc.setFillColor(15, 23, 42)
+    doc.rect(0, 0, 210, 28, 'F')
+    doc.setTextColor(255, 255, 255)
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(15)
+    doc.text('AETHERCV AI — 6-Week Aptitude, Reasoning & Verbal Flowchart', 14, 13)
+    doc.setFont('helvetica', 'normal')
+    doc.setFontSize(9.5)
+    doc.setTextColor(148, 163, 184)
+    doc.text('Structured Placement Preparation Flowchart · Quant · Logical Reasoning · Verbal Ability', 14, 21)
+
+    let y = 36
+    const boxW = 182
+    const boxH = 34
+    const x = 14
+
+    APTITUDE_ROADMAP.forEach((w, idx) => {
+      // Flowchart Node Box
+      doc.setFillColor(248, 250, 252)
+      doc.setDrawColor(77, 72, 230)
+      doc.setLineWidth(0.6)
+      doc.roundedRect(x, y, boxW, boxH, 3, 3, 'FD')
+
+      // Left Accent Strip
+      doc.setFillColor(77, 72, 230)
+      doc.roundedRect(x, y, 4, boxH, 1.5, 1.5, 'F')
+
+      // Week Header
+      doc.setFont('helvetica', 'bold')
+      doc.setFontSize(10.5)
+      doc.setTextColor(30, 41, 59)
+      doc.text(`WEEK ${w.week}: ${w.title}  (${w.pillarFocus})`, x + 8, y + 8)
+
+      // Topics
+      doc.setFont('helvetica', 'normal')
+      doc.setFontSize(8.5)
+      doc.setTextColor(51, 65, 85)
+      doc.text(`Topics: ${w.topics.join('  •  ')}`, x + 8, y + 15, { maxWidth: boxW - 12 })
+
+      // Daily Target & Milestone
+      doc.setTextColor(37, 99, 235)
+      doc.text(`Daily Target: ${w.dailyTarget}`, x + 8, y + 23)
+      doc.setTextColor(5, 150, 105)
+      doc.text(`Milestone: ${w.milestone}`, x + 8, y + 29, { maxWidth: boxW - 12 })
+
+      // Downward Connector Arrow to next week
+      if (idx < APTITUDE_ROADMAP.length - 1) {
+        const arrowX = x + boxW / 2
+        doc.setDrawColor(77, 72, 230)
+        doc.setLineWidth(0.7)
+        doc.line(arrowX, y + boxH, arrowX, y + boxH + 6)
+        doc.setFillColor(77, 72, 230)
+        doc.triangle(arrowX - 2, y + boxH + 4.5, arrowX + 2, y + boxH + 4.5, arrowX, y + boxH + 7.5, 'F')
+      }
+
+      y += boxH + 8
+    })
+
+    doc.save('aethercv-aptitude-flowchart.pdf')
+  }
+
+  const handleExportFlowchartWord = () => {
+    const nodesHtml = APTITUDE_ROADMAP.map(
+      (w, idx) => `
+      <div style="border:2px solid #4D48E6; border-left:8px solid #4D48E6; border-radius:10px; padding:14px 18px; background:#F8FAFC; margin:0 auto; max-width:680px;">
+        <div style="font-size:12px; font-weight:bold; color:#4D48E6; text-transform:uppercase; margin-bottom:4px;">
+          Week ${w.week} · ${w.pillarFocus}
+        </div>
+        <div style="font-size:16px; font-weight:bold; color:#0F172A; margin-bottom:6px;">
+          ${w.title}
+        </div>
+        <div style="font-size:12px; color:#334155; margin-bottom:6px;">
+          <strong>Topics:</strong> ${w.topics.join(' → ')}
+        </div>
+        <div style="font-size:12px; color:#1D4ED8; margin-bottom:3px;">
+          <strong>Daily Target:</strong> ${w.dailyTarget}
+        </div>
+        <div style="font-size:12px; color:#047857;">
+          <strong>Milestone:</strong> ${w.milestone}
+        </div>
+      </div>
+      ${
+        idx < APTITUDE_ROADMAP.length - 1
+          ? `<div style="text-align:center; font-size:20px; font-weight:bold; color:#4D48E6; line-height:1.4; margin:4px 0;">⬇</div>`
+          : ''
+      }
+    `
+    ).join('')
+
+    const wordHtml = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+<head><meta charset="utf-8"><title>AETHERCV AI Aptitude Flowchart</title></head>
+<body style="font-family:Calibri,Arial,sans-serif; padding:24px; color:#0F172A;">
+  <h1 style="text-align:center; color:#1E293B; margin-bottom:4px;">AETHERCV AI — 6-Week Aptitude, Reasoning &amp; Verbal Flowchart</h1>
+  <p style="text-align:center; color:#64748B; font-size:13px; margin-bottom:24px;">Step-by-step placement preparation flowchart</p>
+  ${nodesHtml}
+</body>
+</html>`
+
+    const blob = new Blob([wordHtml], { type: 'application/msword;charset=utf-8' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = 'aethercv-aptitude-roadmap.md'
+    a.download = 'aethercv-aptitude-flowchart.doc'
     a.click()
     URL.revokeObjectURL(url)
   }
@@ -220,13 +314,22 @@ export default function AptitudePrepClient() {
               </p>
             </div>
 
-            <button
-              type="button"
-              onClick={handleExportRoadmap}
-              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold bg-gradient-to-r from-[#4D48E6] to-[#2662EB] hover:opacity-95 text-white shadow-[0_0_20px_rgba(77,72,230,0.35)]"
-            >
-              <Download className="w-3.5 h-3.5" /> Export 6-Week Roadmap (.md)
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={handleExportFlowchartPdf}
+                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold bg-gradient-to-r from-[#4D48E6] to-[#2662EB] hover:opacity-95 text-white shadow-[0_0_20px_rgba(77,72,230,0.35)]"
+              >
+                <Download className="w-3.5 h-3.5" /> Flowchart PDF
+              </button>
+              <button
+                type="button"
+                onClick={handleExportFlowchartWord}
+                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold bg-[#111D34] hover:bg-[#162440] text-sky-300 border border-blue-500/30"
+              >
+                <Download className="w-3.5 h-3.5" /> Flowchart Word (.doc)
+              </button>
+            </div>
           </div>
 
           {/* Pillar Filter Strip */}
