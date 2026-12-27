@@ -645,9 +645,7 @@ export async function fetchCgpaFromErp(session: ScraperSession): Promise<ErpCgpa
 
 export type ExamPortalSectionId =
   | 'end-exam-result'
-  | 'exam-seating-room'
-  | 'in-sem-answer-scripts'
-  | 'take-an-exam';
+  | 'exam-seating-room';
 
 export interface ExamPortalTable {
   headers: string[];
@@ -687,22 +685,6 @@ const EXAM_SECTION_CONFIG: Record<
     fallbackPaths: [
       `${ERP_URL}/index.php?r=exam%2Fexamseatingroom%2Findex`,
       `${ERP_URL}/index.php?r=studentinfo%2Fstudentexamseating%2Findex`,
-    ],
-  },
-  'in-sem-answer-scripts': {
-    title: 'In Sem Answer Scripts',
-    labelPattern: /in\s*sem\s*answer\s*script|answer\s*script/i,
-    fallbackPaths: [
-      `${ERP_URL}/index.php?r=studentinfo%2Finsemanswerscripts%2Findex`,
-      `${ERP_URL}/index.php?r=exam%2Finsemanswerscripts%2Findex`,
-    ],
-  },
-  'take-an-exam': {
-    title: 'Take an Exam',
-    labelPattern: /take\s*an\s*exam|online\s*exam/i,
-    fallbackPaths: [
-      `${ERP_URL}/index.php?r=exam%2Ftakeexam%2Findex`,
-      `${ERP_URL}/index.php?r=studentinfo%2Ftakeexam%2Findex`,
     ],
   },
 };

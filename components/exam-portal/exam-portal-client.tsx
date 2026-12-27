@@ -8,11 +8,9 @@ import {
   Award,
   ClipboardList,
   ExternalLink,
-  FileCheck2,
   Loader2,
   LogIn,
   MapPin,
-  PenTool,
   RefreshCw,
 } from 'lucide-react'
 
@@ -33,18 +31,6 @@ const EXAM_SECTIONS: {
     title: 'Exam Seating Room',
     subtitle: 'Live room number, block, seat allotment, and exam schedule.',
     icon: MapPin,
-  },
-  {
-    id: 'in-sem-answer-scripts',
-    title: 'In Sem Answer Scripts',
-    subtitle: 'View and download evaluated in-semester answer script copies.',
-    icon: FileCheck2,
-  },
-  {
-    id: 'take-an-exam',
-    title: 'Take an Exam',
-    subtitle: 'Access scheduled online assessments and live ERP exam links.',
-    icon: PenTool,
   },
 ]
 
@@ -129,7 +115,7 @@ export default function ExamPortalClient() {
                 Exam Portal
               </h1>
               <p className="text-xs sm:text-sm text-slate-400 mt-1">
-                Access End Exam Result, Exam Seating Room, In Sem Answer Scripts, and Take an Exam directly from your KL ERP session.
+                Access End Exam Result and Exam Seating Room directly from your KL ERP session.
               </p>
             </div>
 
@@ -153,8 +139,8 @@ export default function ExamPortalClient() {
           </div>
         </div>
 
-        {/* 4 Separate Section Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        {/* 2 Separate Section Cards */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {EXAM_SECTIONS.map((sec) => {
             const Icon = sec.icon
             const active = activeSection === sec.id

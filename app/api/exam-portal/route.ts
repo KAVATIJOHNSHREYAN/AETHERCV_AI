@@ -5,8 +5,6 @@ import { decodeSession } from '@/lib/session'
 const VALID_SECTIONS: ExamPortalSectionId[] = [
   'end-exam-result',
   'exam-seating-room',
-  'in-sem-answer-scripts',
-  'take-an-exam',
 ]
 
 export async function POST(request: NextRequest) {
