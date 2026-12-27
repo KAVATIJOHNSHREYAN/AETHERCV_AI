@@ -7,39 +7,86 @@ import {
   AptitudePillarId,
   AptitudeQuestion,
 } from '@/lib/aptitude-prep/data'
-import { generateUnlimitedQuestion } from '@/lib/aptitude-prep/generator'
+import {
+  AptitudeDifficulty,
+  DIFFICULTY_META,
+  generateMockTest,
+  generateUnlimitedQuestion,
+} from '@/lib/aptitude-prep/generator'
 import {
   ArrowRight,
+  Award,
   Brain,
   Calendar,
   CheckCircle2,
+  Clock,
   Download,
   Flame,
   Lightbulb,
   Play,
   RotateCcw,
+  Timer,
   Zap,
 } from 'lucide-react'
 
 const STORAGE_KEY = 'aethercv_aptitude_prep_v1'
 
 export default function AptitudePrepClient() {
-  const [activeTab, setActiveTab] = useState<'tricks' | 'quiz' | 'roadmap'>('tricks')
+  const [activeTab, setActiveTab] = useState<'tricks' | 'quiz' | 'mock' | 'roadmap'>('tricks')
   const [pillarFilter, setPillarFilter] = useState<'all' | AptitudePillarId>('all')
+  const [difficulty, setDifficulty] = useState<AptitudeDifficulty>('intermediate')
   const [completedWeeks, setCompletedWeeks] = useState<number[]>([])
 
   // Unlimited Practice Quiz State
   const [currentQuestion, setCurrentQuestion] = useState<AptitudeQuestion>(() =>
-    generateUnlimitedQuestion('all')
+    generateUnlimitedQuestion('all', 'intermediate')
   )
   const [selectedOption, setSelectedOption] = useState<number | null>(null)
   const [feedbackState, setFeedbackState] = useState<'idle' | 'correct' | 'incorrect'>('idle')
   const [practiceStats, setPracticeStats] = useState({ solved: 0, correct: 0, streak: 0 })
 
-  const loadNextQuestion = (nextPillar: 'all' | AptitudePillarId = pillarFilter) => {
-    setCurrentQuestion(generateUnlimitedQuestion(nextPillar))
+  // Unlimited Timed Mock Test State
+  const [mockPhase, setMockPhase] = useState<'setup' | 'running' | 'result'>('setup')
+  const [mockCount, setMockCount] = useState<number>(10)
+  const [mockQuestions, setMockQuestions] = useState<AptitudeQuestion[]>([])
+  const [mockAnswers, setMockAnswers] = useState<Record<string, number>>({})
+  const [mockIndex, setMockIndex] = useState<number>(0)
+  const [secondsLeft, setSecondsLeft] = useState<number>(0)
+
+  const loadNextQuestion = (
+    nextPillar: 'all' | AptitudePillarId = pillarFilter,
+    nextDiff: AptitudeDifficulty = difficulty
+  ) => {
+    setCurrentQuestion(generateUnlimitedQuestion(nextPillar, nextDiff))
     setSelectedOption(null)
     setFeedbackState('idle')
+  }
+
+  // Countdown timer for Mock Test
+  useEffect(() => {
+    if (mockPhase !== 'running') return
+    if (secondsLeft <= 0) {
+      setMockPhase('result')
+      return
+    }
+    const t = setInterval(() => setSecondsLeft((s) => Math.max(0, s - 1)), 1000)
+    return () => clearInterval(t)
+  }, [mockPhase, secondsLeft])
+
+  const startUnlimitedMockTest = () => {
+    const meta = DIFFICULTY_META.find((d) => d.id === difficulty) || DIFFICULTY_META[1]
+    const qs = generateMockTest(pillarFilter, difficulty, mockCount)
+    setMockQuestions(qs)
+    setMockAnswers({})
+    setMockIndex(0)
+    setSecondsLeft(mockCount * meta.secPerQuestion)
+    setMockPhase('running')
+  }
+
+  const formatClock = (sec: number) => {
+    const m = Math.floor(sec / 60)
+    const s = sec % 60
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
   }
 
   const handleAnswerClick = (optionIdx: number) => {
@@ -174,7 +221,8 @@ export default function AptitudePrepClient() {
         <div className="flex flex-wrap gap-2">
           {[
             { id: 'tricks', label: `Shortcut Tricks & Formulas (${filteredTopics.length})`, icon: Zap },
-            { id: 'quiz', label: 'Unlimited Practice & Test', icon: Play },
+            { id: 'quiz', label: 'Unlimited Practice', icon: Play },
+            { id: 'mock', label: 'Unlimited Mock Tests', icon: Timer },
             { id: 'roadmap', label: `6-Week Complete Roadmap (${completedWeeks.length}/${APTITUDE_ROADMAP.length})`, icon: Calendar },
           ].map((tab) => {
             const Icon = tab.icon
@@ -349,7 +397,244 @@ export default function AptitudePrepClient() {
           </div>
         )}
 
-        {/* TAB 3: 6-WEEK ROADMAP */}
+        {/* TAB 3: UNLIMITED TIMED MOCK TESTS (Choose Mode First) */}
+        {activeTab === 'mock' && (
+          <div className="space-y-4">
+            {mockPhase === 'setup' && (
+              <div className="rounded-2xl bg-[#0C162B]/90 border border-blue-500/20 p-6 space-y-6">
+                <div>
+                  <h2 className="text-lg font-bold text-white">Configure Your Unlimited Mock Test</h2>
+                  <p className="text-xs text-slate-400 mt-1">
+                    Choose your difficulty mode and test length first. Every mock test is freshly generated with unique questions.
+                  </p>
+                </div>
+
+                {/* Step 1: Choose Difficulty Mode */}
+                <div className="space-y-2.5">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-sky-300">
+                    1. Select Difficulty Mode
+                  </label>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    {DIFFICULTY_META.map((d) => {
+                      const active = difficulty === d.id
+                      return (
+                        <button
+                          key={d.id}
+                          type="button"
+                          onClick={() => {
+                            setDifficulty(d.id)
+                            loadNextQuestion(pillarFilter, d.id)
+                          }}
+                          className={`text-left p-4 rounded-xl border transition-all ${
+                            active
+                              ? 'bg-gradient-to-r from-[#4D48E6] to-[#2662EB] text-white border-transparent shadow-[0_0_18px_rgba(77,72,230,0.35)]'
+                              : 'bg-[#111D34] border-blue-500/20 hover:border-blue-400/45 text-slate-200'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2 mb-1">
+                            <span className="text-sm font-bold">{d.label}</span>
+                            <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-black/25">
+                              {d.badge}
+                            </span>
+                          </div>
+                          <p className={`text-[11px] leading-relaxed ${active ? 'text-white/90' : 'text-slate-400'}`}>
+                            {d.description}
+                          </p>
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+
+                {/* Step 2: Choose Question Count */}
+                <div className="space-y-2.5">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-sky-300">
+                    2. Select Test Length
+                  </label>
+                  <div className="flex flex-wrap gap-2.5">
+                    {[10, 20, 30].map((cnt) => (
+                      <button
+                        key={cnt}
+                        type="button"
+                        onClick={() => setMockCount(cnt)}
+                        className={`px-4 py-2.5 rounded-xl text-xs font-bold border transition-all ${
+                          mockCount === cnt
+                            ? 'bg-blue-600/30 border-blue-400 text-white'
+                            : 'bg-[#111D34] border-blue-500/20 text-slate-300 hover:border-blue-400/40'
+                        }`}
+                      >
+                        {cnt} Questions
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={startUnlimitedMockTest}
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-xs sm:text-sm font-bold bg-gradient-to-r from-[#4D48E6] to-[#2662EB] hover:opacity-95 text-white shadow-[0_0_22px_rgba(77,72,230,0.4)]"
+                >
+                  <Play className="w-4 h-4" /> Start {DIFFICULTY_META.find((d) => d.id === difficulty)?.label} Mock Test ({mockCount} Qs)
+                </button>
+              </div>
+            )}
+
+            {mockPhase === 'running' && mockQuestions[mockIndex] && (
+              <div className="rounded-2xl bg-[#0C162B]/90 border border-blue-500/20 p-6 space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-blue-500/15 pb-4">
+                  <div className="flex items-center gap-2.5 text-xs">
+                    <span className="font-mono font-bold px-2.5 py-1 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">
+                      Question {mockIndex + 1} / {mockQuestions.length}
+                    </span>
+                    <span className="uppercase font-mono text-sky-300">{difficulty} Mode</span>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span className="inline-flex items-center gap-1.5 font-mono text-sm font-bold px-3 py-1 rounded-xl bg-[#111D34] border border-blue-500/25 text-amber-300">
+                      <Clock className="w-4 h-4" /> {formatClock(secondsLeft)}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setMockPhase('result')}
+                      className="px-4 py-1.5 rounded-xl text-xs font-bold bg-gradient-to-r from-[#4D48E6] to-[#2662EB] text-white"
+                    >
+                      Submit Test
+                    </button>
+                  </div>
+                </div>
+
+                <p className="text-base sm:text-lg font-bold text-white">
+                  {mockQuestions[mockIndex].question}
+                </p>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {mockQuestions[mockIndex].options.map((opt, oIdx) => {
+                    const chosen = mockAnswers[mockQuestions[mockIndex].id] === oIdx
+                    return (
+                      <button
+                        key={oIdx}
+                        type="button"
+                        onClick={() =>
+                          setMockAnswers((p) => ({ ...p, [mockQuestions[mockIndex].id]: oIdx }))
+                        }
+                        className={`text-left px-4 py-3.5 rounded-xl text-xs sm:text-sm font-semibold border transition-all ${
+                          chosen
+                            ? 'bg-blue-600/30 border-blue-400 text-white'
+                            : 'bg-[#111D34] border-blue-500/20 text-slate-200 hover:border-blue-400/45'
+                        }`}
+                      >
+                        <span className="font-mono mr-2 opacity-75">{String.fromCharCode(65 + oIdx)}.</span>
+                        {opt}
+                      </button>
+                    )
+                  })}
+                </div>
+
+                <div className="flex items-center justify-between pt-2">
+                  <button
+                    type="button"
+                    disabled={mockIndex === 0}
+                    onClick={() => setMockIndex((i) => Math.max(0, i - 1))}
+                    className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#111D34] text-slate-300 border border-blue-500/20 disabled:opacity-40"
+                  >
+                    Previous
+                  </button>
+                  {mockIndex < mockQuestions.length - 1 ? (
+                    <button
+                      type="button"
+                      onClick={() => setMockIndex((i) => i + 1)}
+                      className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-[#4D48E6] to-[#2662EB] text-white"
+                    >
+                      Next <ArrowRight className="w-3.5 h-3.5" />
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setMockPhase('result')}
+                      className="px-5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white"
+                    >
+                      Finish &amp; View Results
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {mockPhase === 'result' && (
+              <div className="space-y-4">
+                {(() => {
+                  const correctCount = mockQuestions.filter(
+                    (q) => mockAnswers[q.id] === q.correctIndex
+                  ).length
+                  const pct = Math.round((correctCount / Math.max(1, mockQuestions.length)) * 100)
+                  return (
+                    <div className="rounded-2xl bg-[#0C162B]/90 border border-emerald-400/35 p-6 flex flex-wrap items-center justify-between gap-4">
+                      <div className="space-y-1">
+                        <div className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-300 uppercase">
+                          <Award className="w-4 h-4" /> {difficulty} Mode Mock Test Completed
+                        </div>
+                        <div className="text-2xl sm:text-3xl font-extrabold text-white">
+                          {correctCount} / {mockQuestions.length} Correct ({pct}%)
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          onClick={startUnlimitedMockTest}
+                          className="px-4 py-2.5 rounded-xl text-xs font-bold bg-gradient-to-r from-[#4D48E6] to-[#2662EB] text-white"
+                        >
+                          Generate New Mock Test
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setMockPhase('setup')}
+                          className="px-4 py-2.5 rounded-xl text-xs font-semibold bg-[#111D34] text-slate-200 border border-blue-500/25"
+                        >
+                          Change Difficulty
+                        </button>
+                      </div>
+                    </div>
+                  )
+                })()}
+
+                {/* Detailed Review with Explanations */}
+                <div className="space-y-3">
+                  {mockQuestions.map((q, idx) => {
+                    const userAns = mockAnswers[q.id]
+                    const isRight = userAns === q.correctIndex
+                    return (
+                      <div
+                        key={q.id}
+                        className={`rounded-2xl p-5 border space-y-2 ${
+                          isRight
+                            ? 'bg-emerald-500/10 border-emerald-400/30'
+                            : 'bg-[#0C162B]/90 border-amber-400/35'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="font-mono font-bold text-sky-300">Q{idx + 1} · {q.topic}</span>
+                          <span className={`font-bold ${isRight ? 'text-emerald-300' : 'text-amber-300'}`}>
+                            {isRight ? 'Correct' : userAns === undefined ? 'Unanswered' : 'Incorrect'}
+                          </span>
+                        </div>
+                        <p className="text-sm font-semibold text-white">{q.question}</p>
+                        <div className="text-xs text-emerald-300 font-semibold">
+                          Correct Answer: {String.fromCharCode(65 + q.correctIndex)}. {q.options[q.correctIndex]}
+                        </div>
+                        {!isRight && (
+                          <p className="text-xs text-slate-200 pt-1">
+                            <strong className="text-sky-300">Why &amp; How:</strong> {q.shortcutExplanation}
+                          </p>
+                        )}
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* TAB 4: 6-WEEK ROADMAP */}
         {activeTab === 'roadmap' && (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {APTITUDE_ROADMAP.map((item) => {

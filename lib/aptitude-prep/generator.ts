@@ -1,5 +1,44 @@
 import { APTITUDE_QUESTIONS, AptitudePillarId, AptitudeQuestion } from './data'
 
+export type AptitudeDifficulty = 'easy' | 'intermediate' | 'hard' | 'complex'
+
+export const DIFFICULTY_META: {
+  id: AptitudeDifficulty
+  label: string
+  badge: string
+  description: string
+  secPerQuestion: number
+}[] = [
+  {
+    id: 'easy',
+    label: 'Easy Mode',
+    badge: 'Foundation',
+    description: 'Clean numbers, single-step formulas, and direct pattern recognition.',
+    secPerQuestion: 60,
+  },
+  {
+    id: 'intermediate',
+    label: 'Intermediate Mode',
+    badge: 'Campus OA',
+    description: 'Standard TCS NQT, Infosys, Deloitte & Cognizant placement difficulty.',
+    secPerQuestion: 50,
+  },
+  {
+    id: 'hard',
+    label: 'Hard Mode',
+    badge: 'Product Tech',
+    description: 'Multi-step ratios, tighter numbers, and tricky elimination traps.',
+    secPerQuestion: 45,
+  },
+  {
+    id: 'complex',
+    label: 'Complex Mode',
+    badge: 'Elite / Quant',
+    description: 'High-pressure multi-variable problems calibrated for top-tier OAs.',
+    secPerQuestion: 40,
+  },
+]
+
 function randInt(min: number, max: number): number {
   return Math.floor(Math.random() * (max - min + 1)) + min
 }
@@ -28,14 +67,24 @@ function lcm(a: number, b: number): number {
   return (a * b) / gcd(a, b)
 }
 
-function genQuantQuestion(): AptitudeQuestion {
-  const kind = randInt(1, 5)
+function genQuantQuestion(difficulty: AptitudeDifficulty): AptitudeQuestion {
+  const kind = difficulty === 'easy' ? randInt(1, 3) : randInt(1, 5)
   const id = `uq-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`
 
   if (kind === 1) {
     // Successive Percentage
-    const inc = pick([10, 15, 20, 25, 30, 40, 50])
-    const dec = pick([10, 20, 25, 30])
+    const inc =
+      difficulty === 'easy'
+        ? pick([10, 20, 50])
+        : difficulty === 'complex'
+        ? pick([15, 25, 35, 45])
+        : pick([10, 15, 20, 25, 30, 40])
+    const dec =
+      difficulty === 'easy'
+        ? pick([10, 20])
+        : difficulty === 'complex'
+        ? pick([15, 25, 35])
+        : pick([10, 20, 25, 30])
     const net = Number((inc - dec - (inc * dec) / 100).toFixed(2))
     const label = net === 0 ? '0% (No change)' : net > 0 ? `${net}% increase` : `${Math.abs(net)}% decrease`
     const { options, correctIndex } = shuffleWithCorrect(label, [
@@ -306,11 +355,22 @@ function genVerbalQuestion(): AptitudeQuestion {
   }
 }
 
-export function generateUnlimitedQuestion(pillar: 'all' | AptitudePillarId): AptitudeQuestion {
+export function generateUnlimitedQuestion(
+  pillar: 'all' | AptitudePillarId,
+  difficulty: AptitudeDifficulty = 'intermediate'
+): AptitudeQuestion {
   const chosen: AptitudePillarId =
     pillar === 'all' ? pick(['quant', 'reasoning', 'verbal']) : pillar
 
-  if (chosen === 'quant') return genQuantQuestion()
+  if (chosen === 'quant') return genQuantQuestion(difficulty)
   if (chosen === 'reasoning') return genReasoningQuestion()
   return genVerbalQuestion()
+}
+
+export function generateMockTest(
+  pillar: 'all' | AptitudePillarId,
+  difficulty: AptitudeDifficulty,
+  count: number
+): AptitudeQuestion[] {
+  return Array.from({ length: count }, () => generateUnlimitedQuestion(pillar, difficulty))
 }
