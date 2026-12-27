@@ -68,7 +68,7 @@ function lcm(a: number, b: number): number {
 }
 
 function genQuantQuestion(difficulty: AptitudeDifficulty): AptitudeQuestion {
-  const kind = difficulty === 'easy' ? randInt(1, 3) : difficulty === 'complex' ? randInt(1, 8) : randInt(1, 7)
+  const kind = difficulty === 'easy' ? randInt(1, 5) : difficulty === 'complex' ? randInt(1, 14) : randInt(1, 12)
   const id = `uq-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`
 
   if (kind === 1) {
@@ -268,6 +268,147 @@ function genQuantQuestion(difficulty: AptitudeDifficulty): AptitudeQuestion {
       options,
       correctIndex,
       shortcutExplanation: `Total capacity = LCM(${f1}, ${f2}, ${empty}) = ${total} units. Net rate = +${total / f1} + ${total / f2} - ${total / empty} = ${netRate} units/hr → ${total} / ${netRate} = ${time} hours.`,
+    }
+  }
+
+  if (kind === 9) {
+    // Unit Digit Cyclicity (Book Day 1)
+    const base = pick([2, 3, 7, 8])
+    const power = randInt(23, 99)
+    const cycles: Record<number, number[]> = {
+      2: [2, 4, 8, 6],
+      3: [3, 9, 7, 1],
+      7: [7, 9, 3, 1],
+      8: [8, 4, 2, 6],
+    }
+    const rem = power % 4
+    const ans = cycles[base][rem === 0 ? 3 : rem - 1]
+    const correct = `${ans}`
+    const { options, correctIndex } = shuffleWithCorrect(correct, ['1', '3', '7', '9', '2', '4', '6', '8'].filter((x) => x !== correct))
+    return {
+      id,
+      pillar: 'quant',
+      topic: 'Number System (Unit Digit Cyclicity)',
+      question: `What is the unit digit of ${base}^${power}?`,
+      options,
+      correctIndex,
+      shortcutExplanation: `Cycle of ${base} is [${cycles[base].join(', ')}] (length 4). Divide power ${power} by 4 → remainder ${rem} (${rem === 0 ? 'use 4th term' : `use term #${rem}`}) → unit digit is ${ans}.`,
+    }
+  }
+
+  if (kind === 10) {
+    // Trailing Zeros in n! (Book Day 1)
+    const n = pick([50, 75, 100, 125, 150, 200, 250])
+    const zeros = Math.floor(n / 5) + Math.floor(n / 25) + Math.floor(n / 125)
+    const correct = `${zeros}`
+    const { options, correctIndex } = shuffleWithCorrect(correct, [
+      `${zeros - 2}`,
+      `${zeros + 2}`,
+      `${Math.floor(n / 5)}`,
+      `${zeros + 5}`,
+    ])
+    return {
+      id,
+      pillar: 'quant',
+      topic: 'Number System (Trailing Zeros)',
+      question: `How many trailing zeros are at the end of ${n}!?`,
+      options,
+      correctIndex,
+      shortcutExplanation: `Formula: ⌊n/5⌋ + ⌊n/25⌋ + ⌊n/125⌋ = ${Math.floor(n / 5)} + ${Math.floor(n / 25)} + ${Math.floor(n / 125)} = ${zeros} trailing zeros.`,
+    }
+  }
+
+  if (kind === 11) {
+    // Same Selling Price Trap (Book Day 4)
+    const pct = pick([10, 20, 25, 30])
+    const loss = Number(((pct * pct) / 100).toFixed(2))
+    const correct = `${loss}% loss`
+    const { options, correctIndex } = shuffleWithCorrect(correct, [
+      'No profit, no loss',
+      `${loss}% profit`,
+      `${loss * 2}% loss`,
+      `${pct / 2}% loss`,
+    ])
+    return {
+      id,
+      pillar: 'quant',
+      topic: 'Profit & Loss (Same SP Trap)',
+      question: `Two items are sold at the same selling price of ₹12,000 each — one at ${pct}% profit and the other at ${pct}% loss. What is the overall result?`,
+      options,
+      correctIndex,
+      shortcutExplanation: `Same SP with equal x% profit and x% loss is ALWAYS an overall loss of x²/100 % = ${pct}²/100 = ${loss}% loss.`,
+    }
+  }
+
+  if (kind === 12) {
+    // Dishonest Dealer False Weight (Book Day 4)
+    const given = pick([800, 900, 750])
+    const error = 1000 - given
+    const gain = Number(((error / given) * 100).toFixed(2))
+    const correct = `${gain}%`
+    const { options, correctIndex } = shuffleWithCorrect(correct, [
+      `${error / 10}%`,
+      `${Number((gain + 5).toFixed(2))}%`,
+      `${Number((gain - 2.5).toFixed(2))}%`,
+      '15%',
+    ])
+    return {
+      id,
+      pillar: 'quant',
+      topic: 'Profit & Loss (Dishonest Dealer)',
+      question: `A shopkeeper claims to sell at cost price but uses a false weight of ${given} g instead of 1 kg. What is his real gain %?`,
+      options,
+      correctIndex,
+      shortcutExplanation: `False Weight Gain % = Error / (True - Error) × 100 = ${error} / ${given} × 100 = ${gain}%. Always divide by what was actually given.`,
+    }
+  }
+
+  if (kind === 13) {
+    // CI Growth to Multiple (Book Day 5)
+    const k = pick([2, 3])
+    const years = pick([4, 5, 6])
+    const power = pick([2, 3])
+    const targetMult = Math.pow(k, power)
+    const ans = years * power
+    const correct = `${ans} years`
+    const { options, correctIndex } = shuffleWithCorrect(correct, [
+      `${years * targetMult} years`,
+      `${ans + years} years`,
+      `${ans - 2} years`,
+      `${years + targetMult} years`,
+    ])
+    return {
+      id,
+      pillar: 'quant',
+      topic: 'Compound Interest (Multiple Growth)',
+      question: `A sum becomes ${k} times itself in ${years} years at compound interest. In how many years will it become ${targetMult} times?`,
+      options,
+      correctIndex,
+      shortcutExplanation: `Under CI, if a sum becomes k times in n years, it becomes k^m times in m × n years. Since ${targetMult} = ${k}^${power}, time = ${power} × ${years} = ${ans} years.`,
+    }
+  }
+
+  if (kind === 14) {
+    // Boats & Streams (Book Day 9)
+    const boat = pick([10, 12, 15, 18])
+    const stream = pick([2, 3, 4])
+    const down = boat + stream
+    const up = boat - stream
+    const correct = `${stream} km/h`
+    const { options, correctIndex } = shuffleWithCorrect(correct, [
+      `${boat} km/h`,
+      `${stream + 1} km/h`,
+      `${stream + 2} km/h`,
+      `${Math.max(1, stream - 1)} km/h`,
+    ])
+    return {
+      id,
+      pillar: 'quant',
+      topic: 'Boats & Streams',
+      question: `A boat travels downstream at ${down} km/h and upstream at ${up} km/h. What is the speed of the stream?`,
+      options,
+      correctIndex,
+      shortcutExplanation: `Stream speed S = (Downstream - Upstream) / 2 = (${down} - ${up}) / 2 = ${stream} km/h. (Boat speed B = (D + U) / 2 = ${boat} km/h).`,
     }
   }
 
@@ -518,6 +659,43 @@ const VERBAL_BANK: Omit<AptitudeQuestion, 'id'>[] = [
     ],
     correctIndex: 1,
     shortcutExplanation: 'Latin comparatives (senior, junior, superior, inferior, prior) ALWAYS take "to" — never "than" or "more".',
+  },
+  {
+    pillar: 'verbal',
+    topic: 'Commonly Confused Words (Day 20)',
+    question: 'Choose the correct word: "The new policy will ___ every employee."',
+    options: ['effect', 'affect', 'affection', 'effective'],
+    correctIndex: 1,
+    shortcutExplanation: 'Affect = verb (to influence); Effect = noun (the result). After "will", we need a verb → "affect".',
+  },
+  {
+    pillar: 'verbal',
+    topic: 'Subject-Verb Agreement (Day 20)',
+    question: 'Fill in the blank: "The number of applicants who passed ___ increased this year."',
+    options: ['have', 'has', 'were', 'are'],
+    correctIndex: 1,
+    shortcutExplanation: '"The number of + plural noun" takes a SINGULAR verb ("has"). ("A number of" takes a plural verb.)',
+  },
+  {
+    pillar: 'verbal',
+    topic: 'Idioms & Phrases (Day 20)',
+    question: 'What does the idiom "to burn the midnight oil" mean?',
+    options: [
+      'To waste resources',
+      'To work or study late into the night',
+      'To start an argument',
+      'To give up early',
+    ],
+    correctIndex: 1,
+    shortcutExplanation: '"Burn the midnight oil" is a classic placement idiom meaning to work or study late into the night.',
+  },
+  {
+    pillar: 'verbal',
+    topic: 'One-Word Substitution (Day 20)',
+    question: 'One word for "agreed by everyone":',
+    options: ['Ambiguous', 'Unanimous', 'Inevitable', 'Bilingual'],
+    correctIndex: 1,
+    shortcutExplanation: '"Unanimous" means fully in agreement (agreed by everyone). "Ambiguous" = unclear; "Inevitable" = unavoidable.',
   },
 ]
 
