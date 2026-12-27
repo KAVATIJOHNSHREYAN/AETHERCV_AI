@@ -27,11 +27,11 @@ import {
   TrendingUp,
 } from 'lucide-react'
 
-const STORAGE_KEY = 'aethercv_coding_profile_v1'
+const STORAGE_KEY = 'aethercv_coding_profile_v2'
 
 export default function CodingProfileClient() {
   const [input, setInput] = useState<CodingProfileInput>(DEFAULT_CODING_INPUT)
-  const [completedProblems, setCompletedProblems] = useState<string[]>(['p1', 'p2', 'p8', 'p17', 'p25'])
+  const [completedProblems, setCompletedProblems] = useState<string[]>([])
   const [activeView, setActiveView] = useState<'heatmap' | 'tracker' | 'roadmap'>('heatmap')
   const [listFilter, setListFilter] = useState<'All' | 'Blind 75' | 'NeetCode 150'>('All')
   const [difficultyFilter, setDifficultyFilter] = useState<'All' | 'Easy' | 'Medium' | 'Hard'>('All')
@@ -78,8 +78,8 @@ export default function CodingProfileClient() {
   }
 
   const handleSyncProfiles = async () => {
-    if (!input.leetcodeHandle.trim() && !input.codeforcesHandle.trim()) {
-      setBanner({ type: 'warn', text: 'Enter a LeetCode or Codeforces username to sync live stats.' })
+    if (!input.leetcodeHandle.trim() && !input.codeforcesHandle.trim() && !input.codechefHandle.trim()) {
+      setBanner({ type: 'warn', text: 'Enter a LeetCode, Codeforces, or CodeChef username to sync live stats.' })
       return
     }
     setIsSyncing(true)
@@ -91,6 +91,7 @@ export default function CodingProfileClient() {
         body: JSON.stringify({
           leetcodeHandle: input.leetcodeHandle,
           codeforcesHandle: input.codeforcesHandle,
+          codechefHandle: input.codechefHandle,
         }),
       })
       const json = await res.json()
@@ -98,12 +99,12 @@ export default function CodingProfileClient() {
 
       setInput((prev) => ({
         ...prev,
-        easySolved: json.data.easySolved || prev.easySolved,
-        mediumSolved: json.data.mediumSolved || prev.mediumSolved,
-        hardSolved: json.data.hardSolved || prev.hardSolved,
-        contestRating: json.data.contestRating || prev.contestRating,
+        easySolved: json.data.easySolved ?? 0,
+        mediumSolved: json.data.mediumSolved ?? 0,
+        hardSolved: json.data.hardSolved ?? 0,
+        contestRating: json.data.contestRating ?? 0,
         topicSolved: {
-          ...prev.topicSolved,
+          ...DEFAULT_CODING_INPUT.topicSolved,
           ...json.data.topicSolved,
         },
       }))
@@ -161,7 +162,7 @@ export default function CodingProfileClient() {
                 Coding Profile &amp; DSA Optimizer
               </h1>
               <p className="text-xs sm:text-sm text-slate-400 mt-1">
-                Benchmark LeetCode, Codeforces &amp; HackerRank readiness against FAANG, Product, and Startup tiers.
+                Sync real live stats from LeetCode, Codeforces &amp; CodeChef and benchmark readiness against FAANG, Product, and Startup tiers.
               </p>
             </div>
 
@@ -177,7 +178,7 @@ export default function CodingProfileClient() {
 
           {/* Live Sync + Target Tier Controls */}
           <div className="grid grid-cols-1 md:grid-cols-12 gap-3 mt-5 pt-5 border-t border-blue-500/15">
-            <div className="md:col-span-3">
+            <div className="md:col-span-2">
               <label className="block text-[11px] font-semibold text-slate-400 mb-1">LeetCode Username</label>
               <input
                 type="text"
@@ -187,13 +188,23 @@ export default function CodingProfileClient() {
                 className="w-full rounded-xl bg-[#111D34] border border-blue-500/25 px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-400"
               />
             </div>
-            <div className="md:col-span-3">
+            <div className="md:col-span-2">
               <label className="block text-[11px] font-semibold text-slate-400 mb-1">Codeforces Handle</label>
               <input
                 type="text"
                 value={input.codeforcesHandle}
                 onChange={(e) => setInput((p) => ({ ...p, codeforcesHandle: e.target.value }))}
                 placeholder="e.g. tourist"
+                className="w-full rounded-xl bg-[#111D34] border border-blue-500/25 px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-400"
+              />
+            </div>
+            <div className="md:col-span-2">
+              <label className="block text-[11px] font-semibold text-slate-400 mb-1">CodeChef Handle</label>
+              <input
+                type="text"
+                value={input.codechefHandle || ''}
+                onChange={(e) => setInput((p) => ({ ...p, codechefHandle: e.target.value }))}
+                placeholder="e.g. gennady.korotkevich"
                 className="w-full rounded-xl bg-[#111D34] border border-blue-500/25 px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-400"
               />
             </div>

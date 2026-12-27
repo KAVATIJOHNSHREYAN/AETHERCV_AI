@@ -34,7 +34,7 @@ export interface CompanyTierBenchmark {
 export interface CodingProfileInput {
   leetcodeHandle: string
   codeforcesHandle: string
-  hackerrankHandle: string
+  codechefHandle: string
   targetTier: CompanyTierId
   easySolved: number
   mediumSolved: number
@@ -194,24 +194,24 @@ export const COMPANY_TIERS: CompanyTierBenchmark[] = [
 export const DEFAULT_CODING_INPUT: CodingProfileInput = {
   leetcodeHandle: '',
   codeforcesHandle: '',
-  hackerrankHandle: '',
+  codechefHandle: '',
   targetTier: 'faang',
-  easySolved: 75,
-  mediumSolved: 95,
-  hardSolved: 18,
-  contestRating: 1640,
+  easySolved: 0,
+  mediumSolved: 0,
+  hardSolved: 0,
+  contestRating: 0,
   weeklyHours: 10,
   topicSolved: {
-    'arrays-hashing': 32,
-    'two-pointers': 20,
-    'stacks-linked-lists': 18,
-    'binary-search': 16,
-    'trees-tries': 24,
-    'graphs': 14,
-    'dynamic-programming': 12,
-    'greedy-intervals': 15,
-    'backtracking': 10,
-    'system-design': 6,
+    'arrays-hashing': 0,
+    'two-pointers': 0,
+    'stacks-linked-lists': 0,
+    'binary-search': 0,
+    'trees-tries': 0,
+    'graphs': 0,
+    'dynamic-programming': 0,
+    'greedy-intervals': 0,
+    'backtracking': 0,
+    'system-design': 0,
   },
 }
 

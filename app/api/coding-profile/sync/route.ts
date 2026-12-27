@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import * as cheerio from 'cheerio'
 import { DsaTopicId } from '@/lib/coding-profile/types'
 
 function mapTagToTopic(tag: string): DsaTopicId | null {
@@ -21,10 +22,11 @@ export async function POST(req: NextRequest) {
     const body = await req.json()
     const leetcodeHandle = (body.leetcodeHandle || '').trim()
     const codeforcesHandle = (body.codeforcesHandle || '').trim()
+    const codechefHandle = (body.codechefHandle || '').trim()
 
-    if (!leetcodeHandle && !codeforcesHandle) {
+    if (!leetcodeHandle && !codeforcesHandle && !codechefHandle) {
       return NextResponse.json(
-        { error: 'Provide at least a LeetCode or Codeforces username to sync.' },
+        { error: 'Provide at least a LeetCode, Codeforces, or CodeChef username to sync.' },
         { status: 400 }
       )
     }
@@ -150,6 +152,48 @@ export async function POST(req: NextRequest) {
         }
       } catch {
         warnings.push('Could not reach Codeforces API.')
+      }
+    }
+
+    // 3. CodeChef Public Profile Sync
+    if (codechefHandle) {
+      try {
+        const ccRes = await fetch(`https://www.codechef.com/users/${encodeURIComponent(codechefHandle)}`, {
+          headers: {
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36',
+          },
+        })
+        if (ccRes.ok) {
+          const html = await ccRes.text()
+          const $ = cheerio.load(html)
+          const ratingText = $('.rating-number').first().text().trim()
+          const ccRating = parseInt(ratingText, 10)
+          const bodyText = $('body').text().replace(/\s+/g, ' ')
+          const solvedMatch = bodyText.match(/Total\s+Problems\s+Solved\s*[:\-]?\s*(\d+)/i)
+          const ccSolved = solvedMatch ? parseInt(solvedMatch[1], 10) : 0
+
+          if (!isNaN(ccRating) || ccSolved > 0) {
+            if (!isNaN(ccRating) && ccRating > contestRating) {
+              contestRating = ccRating
+            }
+            if (ccSolved > 0) {
+              // Distribute CodeChef solved count proportionally into Easy/Medium/Hard
+              const e = Math.round(ccSolved * 0.45)
+              const m = Math.round(ccSolved * 0.4)
+              const h = Math.max(0, ccSolved - e - m)
+              easySolved += e
+              mediumSolved += m
+              hardSolved += h
+            }
+            syncedSources.push(`CodeChef (@${codechefHandle})`)
+          } else {
+            warnings.push(`CodeChef user "${codechefHandle}" not found.`)
+          }
+        } else {
+          warnings.push(`CodeChef user "${codechefHandle}" not found.`)
+        }
+      } catch {
+        warnings.push('Could not reach CodeChef.')
       }
     }
 
