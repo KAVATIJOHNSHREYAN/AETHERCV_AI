@@ -642,3 +642,189 @@ export async function fetchCgpaFromErp(session: ScraperSession): Promise<ErpCgpa
     semesters: parsedSemesters,
   };
 }
+
+export type ExamPortalSectionId =
+  | 'end-exam-result'
+  | 'exam-seating-room'
+  | 'in-sem-answer-scripts'
+  | 'take-an-exam';
+
+export interface ExamPortalTable {
+  headers: string[];
+  rows: string[][];
+}
+
+export interface ExamPortalLink {
+  label: string;
+  url: string;
+}
+
+export interface ExamPortalResult {
+  success: boolean;
+  section: ExamPortalSectionId;
+  title: string;
+  erpUrl?: string;
+  tables: ExamPortalTable[];
+  links: ExamPortalLink[];
+  message?: string;
+}
+
+const EXAM_SECTION_CONFIG: Record<
+  ExamPortalSectionId,
+  { title: string; labelPattern: RegExp; fallbackPaths: string[] }
+> = {
+  'end-exam-result': {
+    title: 'End Exam Result',
+    labelPattern: /end\s*exam\s*result/i,
+    fallbackPaths: [
+      `${ERP_URL}/index.php?r=studentinfo%2Fstudentendexamresult%2Fsearchgetmycgpa`,
+      `${ERP_URL}/index.php?r=studentinfo%2Fstudentendexamresult%2Findex`,
+    ],
+  },
+  'exam-seating-room': {
+    title: 'Exam Seating Room',
+    labelPattern: /exam\s*seating\s*room|seating\s*plan|seating/i,
+    fallbackPaths: [
+      `${ERP_URL}/index.php?r=exam%2Fexamseatingroom%2Findex`,
+      `${ERP_URL}/index.php?r=studentinfo%2Fstudentexamseating%2Findex`,
+    ],
+  },
+  'in-sem-answer-scripts': {
+    title: 'In Sem Answer Scripts',
+    labelPattern: /in\s*sem\s*answer\s*script|answer\s*script/i,
+    fallbackPaths: [
+      `${ERP_URL}/index.php?r=studentinfo%2Finsemanswerscripts%2Findex`,
+      `${ERP_URL}/index.php?r=exam%2Finsemanswerscripts%2Findex`,
+    ],
+  },
+  'take-an-exam': {
+    title: 'Take an Exam',
+    labelPattern: /take\s*an\s*exam|online\s*exam/i,
+    fallbackPaths: [
+      `${ERP_URL}/index.php?r=exam%2Ftakeexam%2Findex`,
+      `${ERP_URL}/index.php?r=studentinfo%2Ftakeexam%2Findex`,
+    ],
+  },
+};
+
+export async function fetchExamPortalData(
+  session: ScraperSession,
+  section: ExamPortalSectionId
+): Promise<ExamPortalResult> {
+  const cfg = EXAM_SECTION_CONFIG[section];
+  const jar = arrayToJar(session.cookies);
+
+  // 1. Load ERP home to discover exact sidebar link for this Exam Section item
+  let targetUrl: string | undefined;
+  try {
+    const homeRes = await fetchWithJar(`${ERP_URL}/index.php?r=site%2Findex`, jar, { method: 'GET' });
+    const homeHtml = await homeRes.text();
+    if (!homeHtml || /site%2Flogin|loginform-username/i.test(homeHtml)) {
+      return {
+        success: false,
+        section,
+        title: cfg.title,
+        tables: [],
+        links: [],
+        message: 'Your KL ERP session has expired. Please login again on the ERP Login page.',
+      };
+    }
+
+    const $home = cheerio.load(homeHtml);
+    $home('a[href]').each((_, el) => {
+      if (targetUrl) return;
+      const text = $home(el).text().replace(/\s+/g, ' ').trim();
+      const href = $home(el).attr('href') || '';
+      if (!href || href === '#' || href.startsWith('javascript:')) return;
+      if (cfg.labelPattern.test(text) || cfg.labelPattern.test(href)) {
+        try {
+          targetUrl = new URL(href, ERP_URL).toString().replace(/^http:\/\//i, 'https://');
+        } catch {
+          // ignore
+        }
+      }
+    });
+  } catch {
+    // proceed to fallbacks
+  }
+
+  const urlsToTry = Array.from(new Set([targetUrl, ...cfg.fallbackPaths].filter(Boolean) as string[]));
+  const tables: ExamPortalTable[] = [];
+  const links: ExamPortalLink[] = [];
+  let resolvedUrl = urlsToTry[0];
+
+  for (const url of urlsToTry) {
+    try {
+      const res = await fetchWithJar(url, jar, { method: 'GET' });
+      if (!res.ok) continue;
+      const html = await res.text();
+      if (!html || /site%2Flogin|loginform-username/i.test(html)) continue;
+
+      const $ = cheerio.load(html);
+      resolvedUrl = url;
+
+      // Parse all data tables on the page
+      $('table').each((_, table) => {
+        let headers = $(table)
+          .find('thead th, tr:first-child th')
+          .map((__, th) => $(th).text().replace(/\s+/g, ' ').trim())
+          .get()
+          .filter(Boolean);
+
+        const bodyRows = $(table).find('tbody tr').length > 0 ? $(table).find('tbody tr') : $(table).find('tr').slice(1);
+        const rows: string[][] = [];
+
+        bodyRows.each((__, tr) => {
+          const cells = $(tr)
+            .find('td')
+            .map((___, td) => $(td).text().replace(/\s+/g, ' ').trim())
+            .get();
+          if (cells.length > 0 && cells.some((c) => c.length > 0)) {
+            rows.push(cells);
+          }
+        });
+
+        if (rows.length > 0) {
+          if (headers.length === 0) {
+            headers = rows[0].map((_, idx) => `Column ${idx + 1}`);
+          }
+          tables.push({ headers, rows });
+        }
+      });
+
+      // Extract relevant action/document links (PDFs, View Script, Start Exam)
+      $('a[href]').each((_, el) => {
+        const label = $(el).text().replace(/\s+/g, ' ').trim();
+        const href = $(el).attr('href') || '';
+        if (!label || !href || href === '#' || href.startsWith('javascript:')) return;
+        if (/view|download|script|exam|pdf|result|start|hall\s*ticket/i.test(label) || /\.pdf/i.test(href)) {
+          try {
+            const full = new URL(href, ERP_URL).toString().replace(/^http:\/\//i, 'https://');
+            if (!links.some((l) => l.url === full)) {
+              links.push({ label, url: full });
+            }
+          } catch {
+            // ignore
+          }
+        }
+      });
+
+      if (tables.length > 0 || links.length > 0) break;
+    } catch {
+      // try next URL
+    }
+  }
+
+  return {
+    success: true,
+    section,
+    title: cfg.title,
+    erpUrl: resolvedUrl,
+    tables,
+    links: links.slice(0, 12),
+    message:
+      tables.length === 0 && links.length === 0
+        ? `Connected to KL ERP (${cfg.title}), but no active records are published right now.`
+        : undefined,
+  };
+}

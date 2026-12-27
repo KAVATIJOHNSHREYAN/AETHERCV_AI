@@ -6,7 +6,7 @@ import Image from "next/image"
 import { usePathname } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { ModeToggle } from "@/components/mode-toggle"
-import { Menu, X, Laptop, Smartphone, ChevronDown, Calculator, FileText, SearchCheck, Mail, Linkedin, Github, LogIn, Camera, Sparkles, UserCheck, Target, DollarSign, Globe, Code2, GraduationCap } from "lucide-react"
+import { Menu, X, Laptop, Smartphone, ChevronDown, Calculator, FileText, SearchCheck, Mail, Linkedin, Github, LogIn, Camera, Sparkles, UserCheck, Target, DollarSign, Globe, Code2, GraduationCap, Award, MapPin, FileCheck2, PenTool } from "lucide-react"
 import { motion, AnimatePresence } from "framer-motion"
 import { DeviceCompatibilityModal } from "@/components/device-compatibility-modal"
 
@@ -64,6 +64,15 @@ export default function Header() {
         { name: 'Simple Calculator', href: '/simple', icon: Calculator },
         { name: 'Screenshot Calculator', href: '/screenshot', icon: Camera, badge: 'OCR' },
         { name: 'ERP Login', href: '/login', icon: LogIn, badge: 'Live ERP' },
+      ],
+    },
+    {
+      name: 'Exam Section',
+      subItems: [
+        { name: 'End Exam Result', href: '/exam-portal?tab=end-exam-result', icon: Award, badge: 'ERP' },
+        { name: 'Exam Seating Room', href: '/exam-portal?tab=exam-seating-room', icon: MapPin, badge: 'Live' },
+        { name: 'In Sem Answer Scripts', href: '/exam-portal?tab=in-sem-answer-scripts', icon: FileCheck2 },
+        { name: 'Take an Exam', href: '/exam-portal?tab=take-an-exam', icon: PenTool, badge: 'Portal' },
       ],
     },
     {
