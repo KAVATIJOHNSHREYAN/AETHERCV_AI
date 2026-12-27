@@ -6,7 +6,7 @@ import Image from "next/image"
 import { usePathname } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { ModeToggle } from "@/components/mode-toggle"
-import { Menu, X, Laptop, Smartphone, ChevronDown, Calculator, FileText, SearchCheck, Mail, Linkedin, Github, LogIn, Camera, Sparkles, UserCheck, Target, DollarSign, Globe, Code2 } from "lucide-react"
+import { Menu, X, Laptop, Smartphone, ChevronDown, Calculator, FileText, SearchCheck, Mail, Linkedin, Github, LogIn, Camera, Sparkles, UserCheck, Target, DollarSign, Globe, Code2, GraduationCap } from "lucide-react"
 import { motion, AnimatePresence } from "framer-motion"
 import { DeviceCompatibilityModal } from "@/components/device-compatibility-modal"
 
@@ -60,6 +60,7 @@ export default function Header() {
       name: 'LTPS Calculator',
       subItems: [
         { name: 'LTPS Calculator', href: '/ltps', icon: Calculator, badge: 'Weighted' },
+        { name: 'CGPA / Cutoff Calculator', href: '/cgpa-calculator', icon: GraduationCap, badge: 'Placement' },
         { name: 'Simple Calculator', href: '/simple', icon: Calculator },
         { name: 'Screenshot Calculator', href: '/screenshot', icon: Camera, badge: 'OCR' },
         { name: 'ERP Login', href: '/login', icon: LogIn, badge: 'Live ERP' },
