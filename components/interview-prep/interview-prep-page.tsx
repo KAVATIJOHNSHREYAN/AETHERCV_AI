@@ -17,6 +17,7 @@ import { MockInterviewRoom } from './mock-interview-room'
 import { InterviewEvaluationView } from './interview-evaluation-view'
 import { InterviewExportModal } from './interview-export-modal'
 import { InterviewHistoryModal } from './interview-history-modal'
+import { LiveAIInterviewer } from './live-ai-interviewer'
 import {
   Sparkles,
   Bot,
@@ -254,6 +255,9 @@ PROJECTS:
             </button>
           </div>
         </div>
+
+        {/* Live Conversational AI Interviewer (Voice + Chat + Instant Coaching) */}
+        {mode === 'setup' && <LiveAIInterviewer />}
 
         {/* Live Trends Banner (Always visible in Setup mode) */}
         {mode === 'setup' && (
