@@ -2,21 +2,22 @@
 
 import React, { useEffect, useMemo, useState } from 'react'
 import {
-  APTITUDE_QUESTIONS,
   APTITUDE_ROADMAP,
   APTITUDE_TOPICS,
   AptitudePillarId,
+  AptitudeQuestion,
 } from '@/lib/aptitude-prep/data'
+import { generateUnlimitedQuestion } from '@/lib/aptitude-prep/generator'
 import {
-  BookOpen,
+  ArrowRight,
   Brain,
   Calendar,
   CheckCircle2,
   Download,
+  Flame,
   Lightbulb,
   Play,
   RotateCcw,
-  Sparkles,
   Zap,
 } from 'lucide-react'
 
@@ -27,9 +28,44 @@ export default function AptitudePrepClient() {
   const [pillarFilter, setPillarFilter] = useState<'all' | AptitudePillarId>('all')
   const [completedWeeks, setCompletedWeeks] = useState<number[]>([])
 
-  // Interactive Quiz State
-  const [selectedAnswers, setSelectedAnswers] = useState<Record<string, number>>({})
-  const [quizSubmitted, setQuizSubmitted] = useState(false)
+  // Unlimited Practice Quiz State
+  const [currentQuestion, setCurrentQuestion] = useState<AptitudeQuestion>(() =>
+    generateUnlimitedQuestion('all')
+  )
+  const [selectedOption, setSelectedOption] = useState<number | null>(null)
+  const [feedbackState, setFeedbackState] = useState<'idle' | 'correct' | 'incorrect'>('idle')
+  const [practiceStats, setPracticeStats] = useState({ solved: 0, correct: 0, streak: 0 })
+
+  const loadNextQuestion = (nextPillar: 'all' | AptitudePillarId = pillarFilter) => {
+    setCurrentQuestion(generateUnlimitedQuestion(nextPillar))
+    setSelectedOption(null)
+    setFeedbackState('idle')
+  }
+
+  const handleAnswerClick = (optionIdx: number) => {
+    if (feedbackState !== 'idle') return
+    setSelectedOption(optionIdx)
+
+    if (optionIdx === currentQuestion.correctIndex) {
+      setFeedbackState('correct')
+      setPracticeStats((p) => ({
+        solved: p.solved + 1,
+        correct: p.correct + 1,
+        streak: p.streak + 1,
+      }))
+      // Auto-advance to next question when correct!
+      setTimeout(() => {
+        loadNextQuestion(pillarFilter)
+      }, 650)
+    } else {
+      setFeedbackState('incorrect')
+      setPracticeStats((p) => ({
+        solved: p.solved + 1,
+        correct: p.correct,
+        streak: 0,
+      }))
+    }
+  }
 
   useEffect(() => {
     try {
@@ -55,19 +91,6 @@ export default function AptitudePrepClient() {
     () => (pillarFilter === 'all' ? APTITUDE_TOPICS : APTITUDE_TOPICS.filter((t) => t.pillar === pillarFilter)),
     [pillarFilter]
   )
-
-  const filteredQuestions = useMemo(
-    () => (pillarFilter === 'all' ? APTITUDE_QUESTIONS : APTITUDE_QUESTIONS.filter((q) => q.pillar === pillarFilter)),
-    [pillarFilter]
-  )
-
-  const quizScore = useMemo(() => {
-    let correct = 0
-    for (const q of filteredQuestions) {
-      if (selectedAnswers[q.id] === q.correctIndex) correct++
-    }
-    return { correct, total: filteredQuestions.length }
-  }, [filteredQuestions, selectedAnswers])
 
   const toggleWeek = (week: number) => {
     setCompletedWeeks((prev) => (prev.includes(week) ? prev.filter((w) => w !== week) : [...prev, week]))
@@ -131,8 +154,9 @@ export default function AptitudePrepClient() {
                 key={p.id}
                 type="button"
                 onClick={() => {
-                  setPillarFilter(p.id as any)
-                  setQuizSubmitted(false)
+                  const next = p.id as 'all' | AptitudePillarId
+                  setPillarFilter(next)
+                  loadNextQuestion(next)
                 }}
                 className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold border transition-all ${
                   pillarFilter === p.id
@@ -150,7 +174,7 @@ export default function AptitudePrepClient() {
         <div className="flex flex-wrap gap-2">
           {[
             { id: 'tricks', label: `Shortcut Tricks & Formulas (${filteredTopics.length})`, icon: Zap },
-            { id: 'quiz', label: `Timed Practice Quiz (${filteredQuestions.length})`, icon: Play },
+            { id: 'quiz', label: 'Unlimited Practice & Test', icon: Play },
             { id: 'roadmap', label: `6-Week Complete Roadmap (${completedWeeks.length}/${APTITUDE_ROADMAP.length})`, icon: Calendar },
           ].map((tab) => {
             const Icon = tab.icon
@@ -208,80 +232,120 @@ export default function AptitudePrepClient() {
           </div>
         )}
 
-        {/* TAB 2: INTERACTIVE PRACTICE QUIZ */}
+        {/* TAB 2: UNLIMITED INTERACTIVE PRACTICE & TEST */}
         {activeTab === 'quiz' && (
           <div className="space-y-4">
-            {quizSubmitted && (
-              <div className="rounded-2xl bg-emerald-500/10 border border-emerald-400/30 p-4 flex flex-wrap items-center justify-between gap-3">
-                <div className="text-sm font-bold text-emerald-300">
-                  Score: {quizScore.correct} / {quizScore.total} ({Math.round((quizScore.correct / Math.max(1, quizScore.total)) * 100)}%)
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelectedAnswers({})
-                    setQuizSubmitted(false)
-                  }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#111D34] text-white border border-blue-500/25"
-                >
-                  <RotateCcw className="w-3.5 h-3.5" /> Retake Quiz
-                </button>
+            {/* Live Session Stats Bar */}
+            <div className="rounded-2xl bg-[#0C162B]/90 border border-blue-500/20 p-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-3 text-xs">
+                <span className="px-3 py-1.5 rounded-xl bg-[#111D34] border border-blue-500/20 font-semibold text-white">
+                  Attempted: <strong className="text-sky-300 font-mono">{practiceStats.solved}</strong>
+                </span>
+                <span className="px-3 py-1.5 rounded-xl bg-[#111D34] border border-blue-500/20 font-semibold text-white">
+                  Accuracy:{' '}
+                  <strong className="text-emerald-300 font-mono">
+                    {practiceStats.solved > 0 ? Math.round((practiceStats.correct / practiceStats.solved) * 100) : 0}%
+                  </strong>
+                </span>
+                <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-indigo-500/15 border border-indigo-400/30 font-semibold text-indigo-300">
+                  <Flame className="w-3.5 h-3.5" /> Streak: {practiceStats.streak}
+                </span>
               </div>
-            )}
-
-            <div className="space-y-3">
-              {filteredQuestions.map((q, idx) => {
-                const chosen = selectedAnswers[q.id]
-                return (
-                  <div key={q.id} className="rounded-2xl bg-[#0C162B]/90 border border-blue-500/20 p-5 space-y-3">
-                    <div className="flex items-center justify-between text-[11px]">
-                      <span className="font-mono text-sky-300 font-bold">Q{idx + 1} · {q.topic}</span>
-                      <span className="uppercase text-slate-400">{q.pillar}</span>
-                    </div>
-                    <p className="text-sm font-semibold text-white">{q.question}</p>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      {q.options.map((opt, oIdx) => {
-                        const isSelected = chosen === oIdx
-                        const isCorrect = q.correctIndex === oIdx
-                        let cls = 'bg-[#111D34] border-blue-500/20 text-slate-200 hover:border-blue-400/45'
-                        if (quizSubmitted) {
-                          if (isCorrect) cls = 'bg-emerald-500/15 border-emerald-400 text-emerald-200'
-                          else if (isSelected && !isCorrect) cls = 'bg-amber-500/15 border-amber-400 text-amber-200'
-                        } else if (isSelected) {
-                          cls = 'bg-blue-600/30 border-blue-400 text-white'
-                        }
-                        return (
-                          <button
-                            key={oIdx}
-                            type="button"
-                            disabled={quizSubmitted}
-                            onClick={() => setSelectedAnswers((p) => ({ ...p, [q.id]: oIdx }))}
-                            className={`text-left px-3.5 py-2.5 rounded-xl text-xs font-medium border transition-all ${cls}`}
-                          >
-                            {String.fromCharCode(65 + oIdx)}. {opt}
-                          </button>
-                        )
-                      })}
-                    </div>
-                    {quizSubmitted && (
-                      <div className="p-3 rounded-xl bg-[#111D34] border border-indigo-400/30 text-xs text-sky-200">
-                        <strong className="text-indigo-300">Shortcut Solution:</strong> {q.shortcutExplanation}
-                      </div>
-                    )}
-                  </div>
-                )
-              })}
-            </div>
-
-            {!quizSubmitted && (
               <button
                 type="button"
-                onClick={() => setQuizSubmitted(true)}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-xs font-bold bg-gradient-to-r from-[#4D48E6] to-[#2662EB] text-white shadow-[0_0_20px_rgba(77,72,230,0.35)]"
+                onClick={() => {
+                  setPracticeStats({ solved: 0, correct: 0, streak: 0 })
+                  loadNextQuestion(pillarFilter)
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#111D34] hover:bg-[#162440] text-slate-300 border border-blue-500/25"
               >
-                <Sparkles className="w-4 h-4" /> Submit &amp; Reveal Shortcut Explanations
+                <RotateCcw className="w-3.5 h-3.5" /> Reset Session
               </button>
-            )}
+            </div>
+
+            {/* Active Question Card */}
+            <div className="rounded-2xl bg-[#0C162B]/90 border border-blue-500/20 p-6 space-y-5 shadow-xl">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-mono font-bold px-2.5 py-1 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">
+                  {currentQuestion.topic}
+                </span>
+                <span className="uppercase font-mono text-slate-400">
+                  {currentQuestion.pillar === 'quant'
+                    ? 'Quantitative Aptitude'
+                    : currentQuestion.pillar === 'reasoning'
+                    ? 'Logical Reasoning'
+                    : 'Verbal Ability'}
+                </span>
+              </div>
+
+              <p className="text-base sm:text-lg font-bold text-white leading-relaxed">
+                {currentQuestion.question}
+              </p>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {currentQuestion.options.map((opt, oIdx) => {
+                  const isSelected = selectedOption === oIdx
+                  const isCorrect = currentQuestion.correctIndex === oIdx
+
+                  let cls = 'bg-[#111D34] border-blue-500/20 text-slate-200 hover:border-blue-400/50 hover:bg-[#162440]'
+                  if (feedbackState !== 'idle') {
+                    if (isCorrect) {
+                      cls = 'bg-emerald-500/15 border-emerald-400 text-emerald-200 ring-1 ring-emerald-400/40'
+                    } else if (isSelected && !isCorrect) {
+                      cls = 'bg-amber-500/15 border-amber-400 text-amber-200'
+                    } else {
+                      cls = 'bg-[#111D34]/50 border-blue-500/10 text-slate-500'
+                    }
+                  }
+
+                  return (
+                    <button
+                      key={oIdx}
+                      type="button"
+                      disabled={feedbackState !== 'idle'}
+                      onClick={() => handleAnswerClick(oIdx)}
+                      className={`text-left px-4 py-3.5 rounded-xl text-xs sm:text-sm font-semibold border transition-all ${cls}`}
+                    >
+                      <span className="font-mono mr-2 opacity-75">{String.fromCharCode(65 + oIdx)}.</span>
+                      {opt}
+                    </button>
+                  )
+                })}
+              </div>
+
+              {/* Correct Feedback (Auto-Advances) */}
+              {feedbackState === 'correct' && (
+                <div className="p-3.5 rounded-xl bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 text-xs sm:text-sm font-bold flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 shrink-0" />
+                  <span>Correct! Loading next question...</span>
+                </div>
+              )}
+
+              {/* Incorrect Feedback: Show Correct Answer + Full Step-by-Step Explanation */}
+              {feedbackState === 'incorrect' && (
+                <div className="p-5 rounded-xl bg-[#111D34] border border-amber-400/40 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-bold uppercase tracking-wider text-amber-300">
+                      Incorrect — Here&apos;s the Correct Answer &amp; Explanation
+                    </span>
+                    <span className="text-xs font-bold text-emerald-300 bg-emerald-500/15 px-2.5 py-1 rounded-full border border-emerald-400/30">
+                      Correct Answer: {String.fromCharCode(65 + currentQuestion.correctIndex)}.{' '}
+                      {currentQuestion.options[currentQuestion.correctIndex]}
+                    </span>
+                  </div>
+                  <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
+                    <strong className="text-sky-300">Why &amp; How:</strong> {currentQuestion.shortcutExplanation}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => loadNextQuestion(pillarFilter)}
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold bg-gradient-to-r from-[#4D48E6] to-[#2662EB] hover:opacity-95 text-white shadow-[0_0_16px_rgba(77,72,230,0.35)]"
+                  >
+                    Next Question <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         )}
 
