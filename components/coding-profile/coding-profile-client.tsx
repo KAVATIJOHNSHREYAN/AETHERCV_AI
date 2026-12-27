@@ -314,25 +314,29 @@ export default function CodingProfileClient() {
 
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
               {[
-                { label: 'Easy', key: 'easySolved', color: 'text-emerald-300' },
-                { label: 'Medium', key: 'mediumSolved', color: 'text-amber-300' },
-                { label: 'Hard', key: 'hardSolved', color: 'text-indigo-300' },
-                { label: 'Rating', key: 'contestRating', color: 'text-sky-300' },
-                { label: 'Hrs/Wk', key: 'weeklyHours', color: 'text-slate-200' },
-              ].map((field) => (
-                <div key={field.key} className="p-3 rounded-xl bg-[#111D34] border border-blue-500/15">
-                  <label className={`block text-[11px] font-semibold mb-1 ${field.color}`}>{field.label}</label>
-                  <input
-                    type="number"
-                    min={0}
-                    value={(input as any)[field.key]}
-                    onChange={(e) =>
-                      setInput((p) => ({ ...p, [field.key]: Math.max(0, Number(e.target.value) || 0) }))
-                    }
-                    className="w-full bg-[#0C162B] border border-blue-500/20 rounded-lg px-2 py-1.5 text-sm font-bold text-white focus:outline-none focus:border-blue-400"
-                  />
+                { label: 'Easy', value: input.easySolved, color: 'text-emerald-300' },
+                { label: 'Medium', value: input.mediumSolved, color: 'text-amber-300' },
+                { label: 'Hard', value: input.hardSolved, color: 'text-indigo-300' },
+                { label: 'Rating', value: input.contestRating || '—', color: 'text-sky-300' },
+              ].map((stat) => (
+                <div key={stat.label} className="p-3 rounded-xl bg-[#111D34] border border-blue-500/15">
+                  <div className={`text-[11px] font-semibold mb-1 ${stat.color}`}>{stat.label}</div>
+                  <div className="text-xl font-extrabold text-white font-mono">{stat.value}</div>
                 </div>
               ))}
+              <div className="p-3 rounded-xl bg-[#111D34] border border-blue-500/15">
+                <label className="block text-[11px] font-semibold mb-1 text-slate-300">Study Hrs/Wk</label>
+                <input
+                  type="number"
+                  min={1}
+                  max={60}
+                  value={input.weeklyHours}
+                  onChange={(e) =>
+                    setInput((p) => ({ ...p, weeklyHours: Math.max(1, Number(e.target.value) || 1) }))
+                  }
+                  className="w-full bg-[#0C162B] border border-blue-500/20 rounded-lg px-2 py-1 text-sm font-bold text-white focus:outline-none focus:border-blue-400"
+                />
+              </div>
             </div>
 
             {/* Priority Actions */}
@@ -423,24 +427,7 @@ export default function CodingProfileClient() {
                     </div>
                     <div className="flex items-center justify-between text-[11px] text-slate-300">
                       <span>Target: {topic.target}</span>
-                      <div className="flex items-center gap-1">
-                        <span className="text-slate-400">Solved:</span>
-                        <input
-                          type="number"
-                          min={0}
-                          value={topic.solved}
-                          onChange={(e) =>
-                            setInput((p) => ({
-                              ...p,
-                              topicSolved: {
-                                ...p.topicSolved,
-                                [topic.id as DsaTopicId]: Math.max(0, Number(e.target.value) || 0),
-                              },
-                            }))
-                          }
-                          className="w-12 rounded bg-[#07101F]/80 border border-white/15 px-1.5 py-0.5 text-center text-xs font-bold text-white"
-                        />
-                      </div>
+                      <span className="font-mono font-bold text-white">Solved: {topic.solved}</span>
                     </div>
                   </div>
                 )
