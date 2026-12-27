@@ -7,7 +7,6 @@ import type { ExamPortalResult, ExamPortalSectionId } from '@/lib/scraper'
 import {
   Award,
   ClipboardList,
-  ExternalLink,
   Loader2,
   Lock,
   LogIn,
@@ -460,20 +459,9 @@ export default function ExamPortalClient() {
                   </div>
                 )}
 
-                {currentData.links.length > 0 && (
-                  <div className="flex flex-wrap gap-2">
-                    {currentData.links.map((link, idx) => (
-                      <a
-                        key={idx}
-                        href={link.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-gradient-to-r from-[#4D48E6] to-[#2662EB] text-white hover:opacity-95"
-                      >
-                        <ExternalLink className="w-3.5 h-3.5" />
-                        {link.label}
-                      </a>
-                    ))}
+                {currentData.tables.length === 0 && !currentData.message && (
+                  <div className="rounded-xl p-4 bg-[#111D34] border border-blue-500/20 text-xs text-slate-300">
+                    No published {currentMeta.title} records found on KL ERP right now.
                   </div>
                 )}
 
