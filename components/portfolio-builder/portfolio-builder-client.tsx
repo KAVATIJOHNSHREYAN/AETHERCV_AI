@@ -929,6 +929,167 @@ export default function PortfolioBuilderClient() {
                       </div>
                     ))}
                   </div>
+
+                  {/* Experience */}
+                  <div className="space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-xs font-bold uppercase tracking-wider text-sky-400">
+                        Experience ({data.experience.length})
+                      </h3>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setData((p) => ({
+                            ...p,
+                            experience: [
+                              {
+                                id: `exp-${Date.now()}`,
+                                role: 'Software Engineer',
+                                company: 'Company Name',
+                                location: 'Remote',
+                                startDate: '2024',
+                                endDate: 'Present',
+                                description: 'Key impact and architecture ownership.',
+                                highlights: [],
+                              },
+                              ...p.experience,
+                            ],
+                          }))
+                        }
+                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-sky-300 hover:text-white"
+                      >
+                        <Plus className="w-3 h-3" /> Add Role
+                      </button>
+                    </div>
+                    {data.experience.map((exp, idx) => (
+                      <div key={exp.id} className="p-3 rounded-xl bg-[#111D34] border border-blue-500/15 space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <input
+                            type="text"
+                            value={exp.role}
+                            onChange={(e) => {
+                              const next = [...data.experience]
+                              next[idx] = { ...exp, role: e.target.value }
+                              setData((p) => ({ ...p, experience: next }))
+                            }}
+                            className="bg-transparent font-semibold text-xs text-white focus:outline-none flex-1"
+                            placeholder="Role Title"
+                          />
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setData((p) => ({ ...p, experience: p.experience.filter((x) => x.id !== exp.id) }))
+                            }
+                            className="text-slate-400 hover:text-amber-300"
+                            title="Remove experience"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                        <div className="grid grid-cols-2 gap-2">
+                          <input
+                            type="text"
+                            value={exp.company}
+                            onChange={(e) => {
+                              const next = [...data.experience]
+                              next[idx] = { ...exp, company: e.target.value }
+                              setData((p) => ({ ...p, experience: next }))
+                            }}
+                            className="rounded-lg bg-[#0C162B] border border-blue-500/15 px-2.5 py-1.5 text-[11px] text-slate-200"
+                            placeholder="Company"
+                          />
+                          <input
+                            type="text"
+                            value={`${exp.startDate}${exp.endDate ? ` - ${exp.endDate}` : ''}`}
+                            onChange={(e) => {
+                              const [start, end] = e.target.value.split('-').map((s) => s.trim())
+                              const next = [...data.experience]
+                              next[idx] = { ...exp, startDate: start || '', endDate: end || '' }
+                              setData((p) => ({ ...p, experience: next }))
+                            }}
+                            className="rounded-lg bg-[#0C162B] border border-blue-500/15 px-2.5 py-1.5 text-[11px] text-slate-200"
+                            placeholder="2023 - Present"
+                          />
+                        </div>
+                        <textarea
+                          rows={2}
+                          value={exp.description}
+                          onChange={(e) => {
+                            const next = [...data.experience]
+                            next[idx] = { ...exp, description: e.target.value }
+                            setData((p) => ({ ...p, experience: next }))
+                          }}
+                          className="w-full rounded-lg bg-[#0C162B] border border-blue-500/15 px-2.5 py-1.5 text-[11px] text-slate-200"
+                          placeholder="Summary of impact"
+                        />
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Skills */}
+                  <div className="space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-xs font-bold uppercase tracking-wider text-sky-400">
+                        Skill Groups ({data.skills.length})
+                      </h3>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setData((p) => ({
+                            ...p,
+                            skills: [
+                              ...p.skills,
+                              { id: `sk-${Date.now()}`, category: 'New Category', items: ['Skill 1', 'Skill 2'] },
+                            ],
+                          }))
+                        }
+                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-sky-300 hover:text-white"
+                      >
+                        <Plus className="w-3 h-3" /> Add Group
+                      </button>
+                    </div>
+                    {data.skills.map((group, idx) => (
+                      <div key={group.id} className="p-3 rounded-xl bg-[#111D34] border border-blue-500/15 space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <input
+                            type="text"
+                            value={group.category}
+                            onChange={(e) => {
+                              const next = [...data.skills]
+                              next[idx] = { ...group, category: e.target.value }
+                              setData((p) => ({ ...p, skills: next }))
+                            }}
+                            className="bg-transparent font-semibold text-xs text-white focus:outline-none flex-1"
+                            placeholder="Category"
+                          />
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setData((p) => ({ ...p, skills: p.skills.filter((x) => x.id !== group.id) }))
+                            }
+                            className="text-slate-400 hover:text-amber-300"
+                            title="Remove skill group"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                        <input
+                          type="text"
+                          value={group.items.join(', ')}
+                          onChange={(e) => {
+                            const next = [...data.skills]
+                            next[idx] = {
+                              ...group,
+                              items: e.target.value.split(',').map((s) => s.trim()).filter(Boolean),
+                            }
+                            setData((p) => ({ ...p, skills: next }))
+                          }}
+                          className="w-full rounded-lg bg-[#0C162B] border border-blue-500/15 px-2.5 py-1.5 text-[11px] text-slate-200"
+                          placeholder="Comma-separated skills"
+                        />
+                      </div>
+                    ))}
+                  </div>
                 </div>
               )}
 

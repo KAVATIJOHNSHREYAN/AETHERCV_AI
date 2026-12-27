@@ -25,8 +25,12 @@ import {
   CheckCircle2,
   TrendingUp,
   Award,
-  BookOpen
+  BookOpen,
+  Globe,
+  ExternalLink,
+  RefreshCw
 } from 'lucide-react'
+import type { ExternalStudyResource } from '@/app/api/interview-prep/web-resources/route'
 
 const DEFAULT_INPUT: InterviewInput = {
   inputSource: 'manual',
@@ -49,22 +53,86 @@ export function InterviewPrepPage() {
   const [result, setResult] = useState<OverallInterviewResult | null>(null)
   const [isLoading, setIsLoading] = useState(false)
 
-  // Modals
+  // Modals & Live External Resources
   const [isExportOpen, setIsExportOpen] = useState(false)
   const [isHistoryOpen, setIsHistoryOpen] = useState(false)
+  const [webResources, setWebResources] = useState<ExternalStudyResource[]>([])
+  const [isLoadingWeb, setIsLoadingWeb] = useState(false)
 
-  // Start interview flow
+  const fetchExternalResources = async (targetInput: InterviewInput) => {
+    setIsLoadingWeb(true)
+    try {
+      const res = await fetch('/api/interview-prep/web-resources', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          jobRole: targetInput.jobRole,
+          company: targetInput.company,
+          customFocusAreas: targetInput.customFocusAreas
+        })
+      })
+      if (res.ok) {
+        const json = await res.json()
+        if (Array.isArray(json.resources)) {
+          setWebResources(json.resources)
+        }
+        return Array.isArray(json.liveWebQuestions) ? (json.liveWebQuestions as string[]) : []
+      }
+    } catch {
+      // graceful fallback
+    } finally {
+      setIsLoadingWeb(false)
+    }
+    return [] as string[]
+  }
+
+  // Start interview flow (real API + live external web questions)
   const handleStartInterview = async () => {
     setIsLoading(true)
     try {
-      // Simulate quick AI orchestration
-      await new Promise(resolve => setTimeout(resolve, 600))
-      const generated = generateMockInterviewQuestions(input)
-      setQuestions(generated)
+      const [apiRes, liveWebQs] = await Promise.all([
+        fetch('/api/interview-prep', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'generate-questions', input })
+        }).then(r => r.json()).catch(() => null),
+        fetchExternalResources(input)
+      ])
+
+      const baseQuestions: InterviewQuestion[] =
+        apiRes?.success && Array.isArray(apiRes.questions) && apiRes.questions.length > 0
+          ? apiRes.questions
+          : generateMockInterviewQuestions(input)
+
+      // Inject up to 2 real live-fetched external technical questions
+      const injectedWebQuestions: InterviewQuestion[] = liveWebQs.slice(0, 2).map((qText, i) => ({
+        id: `live-web-${Date.now()}-${i}`,
+        questionIndex: baseQuestions.length + i + 1,
+        roundType: 'technical',
+        category: 'technical',
+        questionText: qText,
+        interviewerPersona: 'Principal Engineer (Live Web Benchmark)',
+        interviewerTitle: `${input.company || 'Industry'} Technical Bar Raiser`,
+        recruiterIntent: 'Verify real-world debugging depth, architectural trade-offs, and production readiness from live engineering Q&A.',
+        suggestedKeyPoints: [
+          'Identify the exact root cause and edge cases',
+          'Compare at least two production-grade approaches with time/space or latency trade-offs',
+          'Explain how you would test, monitor, and roll out the fix safely'
+        ],
+        followUps: [
+          'How does this solution behave under 10x traffic or concurrent writes?',
+          'What metrics or alerts would you add to catch regressions early?'
+        ],
+        difficulty: input.difficulty === 'easy' ? 'medium' : 'hard'
+      }))
+
+      setQuestions([...baseQuestions, ...injectedWebQuestions])
       setMode('interview')
     } catch (err) {
       console.error('Failed to generate interview:', err)
-      alert('Error generating interview room. Please check your inputs.')
+      const fallback = generateMockInterviewQuestions(input)
+      setQuestions(fallback)
+      setMode('interview')
     } finally {
       setIsLoading(false)
     }
@@ -228,6 +296,71 @@ PROJECTS:
             onOpenExportModal={() => setIsExportOpen(true)}
           />
         )}
+
+        {/* Live External Web Study Materials & Real Question Banks */}
+        <div className="rounded-2xl bg-[#0C162B]/90 border border-blue-500/20 p-5 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-sky-300 uppercase tracking-wider">
+                <Globe className="w-3.5 h-3.5" />
+                <span>Live External Sources · StackOverflow, GitHub, Dev.to &amp; HackerNews</span>
+              </div>
+              <h2 className="text-base sm:text-lg font-bold text-white mt-0.5">
+                Real-World Interview Questions &amp; Study Materials for {input.jobRole}
+              </h2>
+            </div>
+            <button
+              type="button"
+              onClick={() => fetchExternalResources(input)}
+              disabled={isLoadingWeb}
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-blue-600/25 hover:bg-blue-600/40 text-sky-200 border border-blue-400/35 transition-all disabled:opacity-50"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${isLoadingWeb ? 'animate-spin' : ''}`} />
+              {isLoadingWeb ? 'Fetching Live Web...' : 'Fetch Live Web Materials'}
+            </button>
+          </div>
+
+          {webResources.length > 0 ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+              {webResources.map(res => (
+                <a
+                  key={res.id}
+                  href={res.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="p-3.5 rounded-xl bg-[#111D34] hover:bg-[#162440] border border-blue-500/20 hover:border-blue-400/45 transition-all flex flex-col justify-between gap-2 group"
+                >
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">
+                        {res.source}
+                      </span>
+                      <span className="text-[10px] font-mono text-slate-400">{res.metric}</span>
+                    </div>
+                    <h3 className="text-xs font-bold text-white group-hover:text-sky-300 line-clamp-2">
+                      {res.title}
+                    </h3>
+                    <p className="text-[11px] text-slate-400 line-clamp-2">{res.summary}</p>
+                  </div>
+                  <div className="flex items-center justify-between pt-1">
+                    <div className="flex flex-wrap gap-1">
+                      {res.tags.slice(0, 2).map(tag => (
+                        <span key={tag} className="text-[10px] px-1.5 py-0.5 rounded bg-blue-500/10 text-sky-300">
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+                    <ExternalLink className="w-3.5 h-3.5 text-slate-400 group-hover:text-sky-300 shrink-0" />
+                  </div>
+                </a>
+              ))}
+            </div>
+          ) : (
+            <p className="text-xs text-slate-400">
+              Click <strong>Fetch Live Web Materials</strong> (or start an interview) to pull live high-voted StackOverflow technical questions, starred GitHub interview banks, Dev.to guides, and HackerNews company discussions for <strong>{input.company} — {input.jobRole}</strong>.
+            </p>
+          )}
+        </div>
       </div>
 
       {/* Export Modal */}
