@@ -769,20 +769,6 @@ export default function AptitudePrepClient() {
               >
                 <Download className="w-3.5 h-3.5" /> 42-Day Roadmap PDF
               </button>
-              <button
-                type="button"
-                onClick={handleExportFlowchartPdf}
-                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold bg-[#111D34] hover:bg-[#162440] text-sky-300 border border-blue-500/30"
-              >
-                <Download className="w-3.5 h-3.5" /> Flowchart PDF
-              </button>
-              <button
-                type="button"
-                onClick={handleExportFlowchartWord}
-                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold bg-[#111D34] hover:bg-[#162440] text-sky-300 border border-blue-500/30"
-              >
-                <Download className="w-3.5 h-3.5" /> Flowchart Word (.doc)
-              </button>
             </div>
           </div>
 
