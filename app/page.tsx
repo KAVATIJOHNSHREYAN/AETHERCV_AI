@@ -197,7 +197,7 @@ export default function Home() {
                 </CardContent>
                 <CardFooter className="pt-2">
                   <Link href="/simple" prefetch={false} className="w-full">
-                    <Button variant="outline" className="w-full">Open Calculator</Button>
+                    <Button className="w-full bg-gradient-to-r from-[#7F1D1D] to-[#991B1B] dark:from-[#4D48E6] dark:to-[#2662EB] hover:opacity-95 text-white border-0 font-semibold shadow-md">Open Calculator</Button>
                   </Link>
                 </CardFooter>
               </Card>
@@ -227,7 +227,7 @@ export default function Home() {
                 </CardContent>
                 <CardFooter className="pt-2">
                   <Link href="/ltps" prefetch={false} className="w-full">
-                    <Button variant="outline" className="w-full">Open LTPS</Button>
+                    <Button className="w-full bg-gradient-to-r from-[#7F1D1D] to-[#991B1B] dark:from-[#4D48E6] dark:to-[#2662EB] hover:opacity-95 text-white border-0 font-semibold shadow-md">Open LTPS</Button>
                   </Link>
                 </CardFooter>
               </Card>
@@ -257,7 +257,7 @@ export default function Home() {
                 </CardContent>
                 <CardFooter className="pt-2">
                   <Link href="/screenshot" prefetch={false} className="w-full">
-                    <Button variant="outline" className="w-full">Open Scanner</Button>
+                    <Button className="w-full bg-gradient-to-r from-[#7F1D1D] to-[#991B1B] dark:from-[#4D48E6] dark:to-[#2662EB] hover:opacity-95 text-white border-0 font-semibold shadow-md">Open Scanner</Button>
                   </Link>
                 </CardFooter>
               </Card>
