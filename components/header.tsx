@@ -69,13 +69,13 @@ export default function Header() {
     {
       name: 'AI Resume Suite',
       subItems: [
-        { name: 'AI Portfolio Builder', href: '/portfolio-builder', icon: Globe, badge: 'Deploy' },
-        { name: 'AI Interview Prep Suite', href: '/interview-prep', icon: Sparkles, badge: 'Live Mock' },
-        { name: 'AI Global Salary Predictor', href: '/global-salary-predictor', icon: DollarSign, badge: 'Live Data' },
-        { name: 'AI Skill Gap Analyzer', href: '/skill-gap-analyzer', icon: Target, badge: 'New AI' },
+        { name: 'AI Portfolio Builder', href: '/portfolio-builder', icon: Globe, badge: '8 Templates' },
+        { name: 'AI Interview Prep', href: '/interview-prep', icon: Sparkles, badge: 'Live Mock' },
+        { name: 'AI Salary Predictor', href: '/global-salary-predictor', icon: DollarSign, badge: 'Live Data' },
+        { name: 'AI Skill Gap Analyzer', href: '/skill-gap-analyzer', icon: Target, badge: 'Skill Audit' },
         { name: 'AI Resume Builder', href: '/resume-builder', icon: FileText, badge: '15 Templates' },
         { name: 'AI Resume Analyzer', href: '/resume-analyzer', icon: SearchCheck, badge: '100-Pt ATS' },
-        { name: 'AI Cover Letter', href: '/cover-letter', icon: Mail },
+        { name: 'AI Cover Letter', href: '/cover-letter', icon: Mail, badge: 'Auto-Write' },
       ],
     },
     {
@@ -200,7 +200,7 @@ export default function Header() {
                           animate={{ opacity: 1, y: 0, scale: 1 }}
                           exit={{ opacity: 0, y: 4, scale: 0.98 }}
                           transition={{ duration: 0.15 }}
-                          className="absolute top-full left-0 mt-1.5 w-56 rounded-2xl bg-[#0C162B]/95 backdrop-blur-xl border border-blue-500/25 p-1.5 shadow-[0_12px_35px_rgba(0,0,0,0.55)] z-50"
+                          className="absolute top-full left-0 mt-1.5 w-72 rounded-2xl bg-[#0C162B]/95 backdrop-blur-xl border border-blue-500/25 p-1.5 shadow-[0_12px_35px_rgba(0,0,0,0.55)] z-50"
                         >
                           <ul className="flex flex-col gap-1">
                             {group.subItems.map((sub) => {
@@ -218,18 +218,18 @@ export default function Header() {
                                         : "text-[#9CAEC9] hover:text-white hover:bg-blue-600/15"
                                     }`}
                                   >
-                                    <div className="flex items-center gap-2">
+                                    <div className="flex items-center gap-2 min-w-0">
                                       {IconComponent && (
                                         <IconComponent
-                                          className={`w-3.5 h-3.5 ${
+                                          className={`w-3.5 h-3.5 shrink-0 ${
                                             isSubActive ? "text-sky-400" : "text-[#818cf8] group-hover:text-sky-400"
                                           }`}
                                         />
                                       )}
-                                      <span>{sub.name}</span>
+                                      <span className="whitespace-nowrap">{sub.name}</span>
                                     </div>
                                     {sub.badge && (
-                                      <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-blue-500/15 text-sky-300 font-mono border border-blue-500/25">
+                                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-blue-500/15 text-sky-300 font-mono border border-blue-500/25 whitespace-nowrap shrink-0">
                                         {sub.badge}
                                       </span>
                                     )}
