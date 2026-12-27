@@ -1469,6 +1469,13 @@ export default function AptitudePrepClient() {
                 >
                   6-Week Overview ({completedWeeks.length}/{APTITUDE_ROADMAP.length})
                 </button>
+                <button
+                  type="button"
+                  onClick={handleExportDailyRoadmapPdf}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-[#4D48E6] to-[#2662EB] hover:opacity-95 text-white shadow-[0_0_16px_rgba(77,72,230,0.35)]"
+                >
+                  <Download className="w-3.5 h-3.5" /> Download 42-Day PDF
+                </button>
               </div>
 
               {roadmapView === 'daily' && (
