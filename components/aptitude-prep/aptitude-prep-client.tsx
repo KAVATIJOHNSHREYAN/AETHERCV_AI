@@ -44,6 +44,8 @@ export default function AptitudePrepClient() {
   const [selectedOption, setSelectedOption] = useState<number | null>(null)
   const [feedbackState, setFeedbackState] = useState<'idle' | 'correct' | 'incorrect'>('idle')
   const [practiceStats, setPracticeStats] = useState({ solved: 0, correct: 0, streak: 0 })
+  const [practiceTimer, setPracticeTimer] = useState<number>(59)
+  const [autoSkipNotice, setAutoSkipNotice] = useState<string | null>(null)
 
   // Unlimited Timed Mock Test State
   const [mockPhase, setMockPhase] = useState<'setup' | 'running' | 'result'>('setup')
@@ -52,6 +54,7 @@ export default function AptitudePrepClient() {
   const [mockAnswers, setMockAnswers] = useState<Record<string, number>>({})
   const [mockIndex, setMockIndex] = useState<number>(0)
   const [secondsLeft, setSecondsLeft] = useState<number>(0)
+  const [mockQuestionTimer, setMockQuestionTimer] = useState<number>(59)
 
   const loadNextQuestion = (
     nextPillar: 'all' | AptitudePillarId = pillarFilter,
@@ -60,26 +63,63 @@ export default function AptitudePrepClient() {
     setCurrentQuestion(generateUnlimitedQuestion(nextPillar, nextDiff))
     setSelectedOption(null)
     setFeedbackState('idle')
+    setPracticeTimer(59)
   }
 
-  // Countdown timer for Mock Test
+  // 59s per-question timer for Unlimited Practice
+  useEffect(() => {
+    if (activeTab !== 'quiz' || feedbackState !== 'idle') return
+    if (practiceTimer <= 0) {
+      if (difficulty === 'complex') {
+        setAutoSkipNotice('Time limit (59s) exceeded — auto-skipped to a new question in Complex Mode!')
+        setPracticeStats((p) => ({ ...p, solved: p.solved + 1, streak: 0 }))
+        loadNextQuestion(pillarFilter, difficulty)
+        setTimeout(() => setAutoSkipNotice(null), 3500)
+      }
+      return
+    }
+    const t = setInterval(() => setPracticeTimer((s) => Math.max(0, s - 1)), 1000)
+    return () => clearInterval(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTab, feedbackState, practiceTimer, difficulty, pillarFilter])
+
+  // Countdown timer for Mock Test (overall + 59s per question)
   useEffect(() => {
     if (mockPhase !== 'running') return
     if (secondsLeft <= 0) {
       setMockPhase('result')
       return
     }
-    const t = setInterval(() => setSecondsLeft((s) => Math.max(0, s - 1)), 1000)
+    const t = setInterval(() => {
+      setSecondsLeft((s) => Math.max(0, s - 1))
+      setMockQuestionTimer((q) => Math.max(0, q - 1))
+    }, 1000)
     return () => clearInterval(t)
   }, [mockPhase, secondsLeft])
 
+  // Auto-skip unanswered question in Complex Mode when 59s per-question timer hits 0
+  useEffect(() => {
+    if (mockPhase !== 'running' || difficulty !== 'complex') return
+    if (mockQuestionTimer > 0) return
+    const currentQ = mockQuestions[mockIndex]
+    const alreadyAnswered = currentQ && mockAnswers[currentQ.id] !== undefined
+    if (!alreadyAnswered) {
+      if (mockIndex < mockQuestions.length - 1) {
+        setMockIndex((i) => i + 1)
+        setMockQuestionTimer(59)
+      } else {
+        setMockPhase('result')
+      }
+    }
+  }, [mockPhase, difficulty, mockQuestionTimer, mockIndex, mockQuestions, mockAnswers])
+
   const startUnlimitedMockTest = () => {
-    const meta = DIFFICULTY_META.find((d) => d.id === difficulty) || DIFFICULTY_META[1]
     const qs = generateMockTest(pillarFilter, difficulty, mockCount)
     setMockQuestions(qs)
     setMockAnswers({})
     setMockIndex(0)
-    setSecondsLeft(mockCount * meta.secPerQuestion)
+    setSecondsLeft(mockCount * 59)
+    setMockQuestionTimer(59)
     setMockPhase('running')
   }
 
@@ -312,18 +352,31 @@ export default function AptitudePrepClient() {
             </div>
 
             {/* Active Question Card */}
+            {autoSkipNotice && (
+              <div className="rounded-xl px-4 py-2.5 bg-amber-500/15 border border-amber-400/40 text-amber-200 text-xs font-semibold">
+                {autoSkipNotice}
+              </div>
+            )}
             <div className="rounded-2xl bg-[#0C162B]/90 border border-blue-500/20 p-6 space-y-5 shadow-xl">
-              <div className="flex items-center justify-between text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                 <span className="font-mono font-bold px-2.5 py-1 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">
                   {currentQuestion.topic}
                 </span>
-                <span className="uppercase font-mono text-slate-400">
-                  {currentQuestion.pillar === 'quant'
-                    ? 'Quantitative Aptitude'
-                    : currentQuestion.pillar === 'reasoning'
-                    ? 'Logical Reasoning'
-                    : 'Verbal Ability'}
-                </span>
+                <div className="flex items-center gap-2">
+                  <span
+                    className={`inline-flex items-center gap-1 font-mono font-bold px-2.5 py-1 rounded-full border ${
+                      practiceTimer <= 10
+                        ? 'bg-amber-500/20 text-amber-200 border-amber-400/40'
+                        : 'bg-[#111D34] text-sky-300 border-blue-500/25'
+                    }`}
+                  >
+                    <Clock className="w-3.5 h-3.5" />
+                    {practiceTimer > 0 ? `${practiceTimer}s` : 'Time Up (59s)'}
+                  </span>
+                  <span className="uppercase font-mono text-slate-400">
+                    {difficulty} Mode
+                  </span>
+                </div>
               </div>
 
               <p className="text-base sm:text-lg font-bold text-white leading-relaxed">
@@ -488,9 +541,19 @@ export default function AptitudePrepClient() {
                     </span>
                     <span className="uppercase font-mono text-sky-300">{difficulty} Mode</span>
                   </div>
-                  <div className="flex items-center gap-3">
-                    <span className="inline-flex items-center gap-1.5 font-mono text-sm font-bold px-3 py-1 rounded-xl bg-[#111D34] border border-blue-500/25 text-amber-300">
-                      <Clock className="w-4 h-4" /> {formatClock(secondsLeft)}
+                  <div className="flex items-center gap-2.5">
+                    <span
+                      className={`inline-flex items-center gap-1.5 font-mono text-xs font-bold px-2.5 py-1 rounded-xl border ${
+                        mockQuestionTimer <= 10
+                          ? 'bg-amber-500/20 border-amber-400/40 text-amber-200'
+                          : 'bg-[#111D34] border-blue-500/25 text-sky-300'
+                      }`}
+                      title="59s per-question limit"
+                    >
+                      <Timer className="w-3.5 h-3.5" /> Q: {mockQuestionTimer}s
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 font-mono text-xs font-bold px-2.5 py-1 rounded-xl bg-[#111D34] border border-blue-500/25 text-amber-300">
+                      <Clock className="w-3.5 h-3.5" /> Total: {formatClock(secondsLeft)}
                     </span>
                     <button
                       type="button"
@@ -533,7 +596,10 @@ export default function AptitudePrepClient() {
                   <button
                     type="button"
                     disabled={mockIndex === 0}
-                    onClick={() => setMockIndex((i) => Math.max(0, i - 1))}
+                    onClick={() => {
+                      setMockIndex((i) => Math.max(0, i - 1))
+                      setMockQuestionTimer(59)
+                    }}
                     className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#111D34] text-slate-300 border border-blue-500/20 disabled:opacity-40"
                   >
                     Previous
@@ -541,7 +607,10 @@ export default function AptitudePrepClient() {
                   {mockIndex < mockQuestions.length - 1 ? (
                     <button
                       type="button"
-                      onClick={() => setMockIndex((i) => i + 1)}
+                      onClick={() => {
+                        setMockIndex((i) => i + 1)
+                        setMockQuestionTimer(59)
+                      }}
                       className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-[#4D48E6] to-[#2662EB] text-white"
                     >
                       Next <ArrowRight className="w-3.5 h-3.5" />
