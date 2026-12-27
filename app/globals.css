@@ -53,6 +53,50 @@
     --radius: 0.875rem; /* 14px */
   }
 
+  /* Crimson Light Peach with Red Theme */
+  html.light {
+    --bg-primary: #FFF5F2;
+    --bg-secondary: #FFECE6;
+    --card-bg: #FFFFFF;
+    --secondary-card: #FFF0EB;
+    --navbar-bg: #FFF5F2;
+    --sidebar-bg: #FFF0EB;
+
+    --primary-blue: #DC2626;
+    --secondary-blue: #E11D48;
+    --accent-blue: #F43F5E;
+    --highlight-blue: #DC2626;
+    --hover-blue: #B91C1C;
+    --active-blue: #991B1B;
+    --blue-glow: rgba(220, 38, 38, 0.25);
+
+    --border-blue: rgba(220, 38, 38, 0.2);
+    --border-card: rgba(220, 38, 38, 0.14);
+
+    --text-primary: #2A0A0E;
+    --text-secondary: #6B3A40;
+
+    --background: 14 100% 97%;
+    --foreground: 352 62% 10%;
+    --card: 0 0% 100%;
+    --card-foreground: 352 62% 10%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 352 62% 10%;
+    --primary: 0 72% 51%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 15 100% 95%;
+    --secondary-foreground: 352 35% 30%;
+    --muted: 15 100% 95%;
+    --muted-foreground: 352 30% 35%;
+    --accent: 0 72% 51%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 84% 45%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 0 72% 51% / 0.18;
+    --input: 0 72% 51% / 0.2;
+    --ring: 0 72% 51%;
+  }
+
   .dark {
     --bg-primary: #07101F;
     --bg-secondary: #0A1528;
@@ -88,9 +132,96 @@
     @apply border-border;
   }
   body {
-    background-color: #07101F;
-    color: #FFFFFF;
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
     font-feature-settings: "rlig" 1, "calt" 1;
+    transition: background-color 0.25s ease, color 0.25s ease;
+  }
+
+  /* Crimson Light Peach Global Surface & Component Overrides */
+  html.light body {
+    background-color: #FFF5F2;
+    background-image: radial-gradient(circle at 12% 10%, rgba(254, 205, 211, 0.55) 0%, transparent 45%),
+      radial-gradient(circle at 88% 85%, rgba(254, 215, 170, 0.45) 0%, transparent 45%);
+    color: #2A0A0E;
+  }
+
+  html.light header {
+    background-color: rgba(255, 245, 242, 0.92) !important;
+    border-color: rgba(220, 38, 38, 0.18) !important;
+  }
+
+  html.light [class*="bg-[#07101F]"],
+  html.light [class*="bg-[#050A14]"],
+  html.light [class*="bg-[#0A1326]"],
+  html.light [class*="bg-[#0A1528]"] {
+    background-color: #FFF5F2 !important;
+  }
+
+  html.light [class*="bg-[#0C162B]"],
+  html.light [class*="bg-[#0B1628]"] {
+    background-color: rgba(255, 255, 255, 0.94) !important;
+    border-color: rgba(220, 38, 38, 0.18) !important;
+    box-shadow: 0 8px 28px rgba(185, 28, 28, 0.07) !important;
+  }
+
+  html.light [class*="bg-[#111D34]"],
+  html.light [class*="bg-[#162440]"] {
+    background-color: #FFF0EB !important;
+    border-color: rgba(220, 38, 38, 0.16) !important;
+  }
+
+  html.light [class*="text-white"] {
+    color: #2A0A0E !important;
+  }
+
+  html.light [class*="text-slate-100"],
+  html.light [class*="text-slate-200"] {
+    color: #3F1218 !important;
+  }
+
+  html.light [class*="text-slate-300"],
+  html.light [class*="text-slate-400"],
+  html.light [class*="text-[#9CAEC9]"] {
+    color: #6B3A40 !important;
+  }
+
+  html.light [class*="text-sky-300"],
+  html.light [class*="text-sky-400"],
+  html.light [class*="text-blue-400"],
+  html.light [class*="text-indigo-300"],
+  html.light [class*="text-indigo-400"] {
+    color: #DC2626 !important;
+  }
+
+  html.light [class*="from-[#4D48E6]"],
+  html.light [class*="from-[#4F7DFF]"] {
+    background-image: linear-gradient(to right, #DC2626, #E11D48) !important;
+    color: #FFFFFF !important;
+  }
+
+  html.light [class*="from-[#4D48E6]"] *,
+  html.light [class*="from-[#4F7DFF]"] * {
+    color: #FFFFFF !important;
+  }
+
+  html.light input,
+  html.light textarea,
+  html.light select {
+    background-color: #FFFFFF !important;
+    color: #2A0A0E !important;
+    border-color: rgba(220, 38, 38, 0.25) !important;
+  }
+
+  html.light ::-webkit-scrollbar-track {
+    background: #FFF5F2;
+  }
+  html.light ::-webkit-scrollbar-thumb {
+    background: #FCA5A5;
+    border: 1px solid rgba(220, 38, 38, 0.25);
+  }
+  html.light ::-webkit-scrollbar-thumb:hover {
+    background: #DC2626;
   }
 
   /* Unified Premium Scrollbar */

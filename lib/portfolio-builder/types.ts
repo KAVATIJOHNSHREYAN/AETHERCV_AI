@@ -186,6 +186,7 @@ export const PORTFOLIO_TEMPLATES: TemplateMeta[] = [
 ]
 
 export const ACCENT_PRESETS = [
+  { name: 'Crimson Red', value: '#DC2626' },
   { name: 'Aether Indigo', value: '#4D48E6' },
   { name: 'Electric Blue', value: '#2662EB' },
   { name: 'Cyan Pulse', value: '#06B6D4' },
@@ -194,7 +195,6 @@ export const ACCENT_PRESETS = [
   { name: 'Amber Gold', value: '#F59E0B' },
   { name: 'Rose Accent', value: '#EC4899' },
   { name: 'Sky Azure', value: '#38BDF8' },
-  { name: 'Teal Matrix', value: '#14B8A6' },
   { name: 'Obsidian Ink', value: '#111827' },
 ]
 
