@@ -444,6 +444,172 @@ export default function AptitudePrepClient() {
     URL.revokeObjectURL(url)
   }
 
+  const handleExportDailyRoadmapPdf = async () => {
+    const { jsPDF } = await import('jspdf')
+    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' })
+    const sanitize = (str: string) =>
+      str
+        .replace(/→/g, '->')
+        .replace(/•/g, '|')
+        .replace(/—/g, '-')
+        .replace(/·/g, '|')
+        .replace(/⌊/g, 'floor(')
+        .replace(/⌋/g, ')')
+        .replace(/×/g, 'x')
+        .replace(/÷/g, '/')
+        .replace(/±/g, '+/-')
+        .replace(/≤/g, '<=')
+        .replace(/≥/g, '>=')
+        .replace(/≠/g, '!=')
+        .replace(/√/g, 'sqrt')
+        .replace(/π/g, 'pi')
+        .replace(/°/g, ' deg')
+
+    const drawCoverBanner = () => {
+      doc.setFillColor(15, 23, 42)
+      doc.rect(0, 0, 210, 30, 'F')
+      doc.setTextColor(255, 255, 255)
+      doc.setFont('helvetica', 'bold')
+      doc.setFontSize(15)
+      doc.text('AETHERCV AI - 42-Day Per-Day Aptitude Roadmap', 14, 13)
+      doc.setFont('helvetica', 'normal')
+      doc.setFontSize(9.5)
+      doc.setTextColor(148, 163, 184)
+      doc.text('Complete 98-Topic Daily Study Plan | Quant | Logical Reasoning | Verbal Ability', 14, 21)
+    }
+
+    drawCoverBanner()
+
+    let y = 38
+    let currentWeek = 0
+    const x = 14
+    const boxW = 182
+    const textMaxW = boxW - 14
+    const pageBottom = 278
+
+    APTITUDE_DAILY_ROADMAP.forEach((dayItem, idx) => {
+      // Week Banner whenever week changes
+      if (dayItem.week !== currentWeek) {
+        currentWeek = dayItem.week
+        if (y + 22 > pageBottom) {
+          doc.addPage()
+          y = 18
+        }
+        doc.setFillColor(77, 72, 230)
+        doc.roundedRect(x, y, boxW, 10, 2, 2, 'F')
+        doc.setTextColor(255, 255, 255)
+        doc.setFont('helvetica', 'bold')
+        doc.setFontSize(10)
+        doc.text(
+          sanitize(`WEEK ${dayItem.week} - ${dayItem.pillarFocus}`),
+          x + 5,
+          y + 6.6
+        )
+        y += 14
+      }
+
+      // Find matching shortcut tip for the first topic of the day (if available)
+      const matchedTopic = APTITUDE_TOPICS.find((t) =>
+        dayItem.topics.some((dt) => dt.toLowerCase() === t.title.toLowerCase())
+      )
+
+      doc.setFont('helvetica', 'normal')
+      doc.setFontSize(8.8)
+      const topicsText = sanitize(`Topics: ${dayItem.topics.join(' | ')}`)
+      const taskText = sanitize(`Daily Task: ${dayItem.task}`)
+      const tipText = matchedTopic
+        ? sanitize(`Key Formula / Trick: ${matchedTopic.formula}  --  ${matchedTopic.shortcutTrick}`)
+        : ''
+
+      const topicLines: string[] = doc.splitTextToSize(topicsText, textMaxW)
+      const taskLines: string[] = doc.splitTextToSize(taskText, textMaxW)
+      const tipLines: string[] = tipText ? doc.splitTextToSize(tipText, textMaxW) : []
+
+      const lineH = 4.5
+      const boxH =
+        11 +
+        topicLines.length * lineH +
+        3 +
+        taskLines.length * lineH +
+        (tipLines.length > 0 ? 3 + tipLines.length * lineH : 0) +
+        6
+
+      if (y + boxH > pageBottom) {
+        doc.addPage()
+        y = 18
+      }
+
+      // Spacious Day Card
+      doc.setFillColor(248, 250, 252)
+      doc.setDrawColor(77, 72, 230)
+      doc.setLineWidth(0.5)
+      doc.roundedRect(x, y, boxW, boxH, 3, 3, 'FD')
+
+      // Left Accent Bar
+      doc.setFillColor(37, 99, 235)
+      doc.roundedRect(x, y, 3.5, boxH, 1.5, 1.5, 'F')
+
+      // Day Header + Printable Checkbox
+      let cursorY = y + 7.5
+      doc.setFont('helvetica', 'bold')
+      doc.setFontSize(10.5)
+      doc.setTextColor(15, 23, 42)
+      doc.text(`DAY ${dayItem.day} (Week ${dayItem.week})`, x + 8, cursorY)
+
+      doc.setFont('helvetica', 'normal')
+      doc.setFontSize(8.5)
+      doc.setTextColor(100, 116, 139)
+      doc.text('[  ] Completed', x + boxW - 28, cursorY)
+
+      // Topics
+      cursorY += 5.5
+      doc.setFont('helvetica', 'bold')
+      doc.setFontSize(8.8)
+      doc.setTextColor(37, 99, 235)
+      doc.text(topicLines, x + 8, cursorY)
+      cursorY += topicLines.length * lineH + 2.5
+
+      // Task
+      doc.setFont('helvetica', 'normal')
+      doc.setFontSize(8.8)
+      doc.setTextColor(51, 65, 85)
+      doc.text(taskLines, x + 8, cursorY)
+      cursorY += taskLines.length * lineH + 2.5
+
+      // Optional Formula / Trick highlight
+      if (tipLines.length > 0) {
+        doc.setFont('helvetica', 'italic')
+        doc.setFontSize(8.2)
+        doc.setTextColor(5, 150, 105)
+        doc.text(tipLines, x + 8, cursorY)
+      }
+
+      // Connector arrow to next day if still on same page
+      if (idx < APTITUDE_DAILY_ROADMAP.length - 1 && y + boxH + 10 < pageBottom) {
+        const arrowX = x + boxW / 2
+        doc.setDrawColor(148, 163, 184)
+        doc.setLineWidth(0.5)
+        doc.line(arrowX, y + boxH, arrowX, y + boxH + 5)
+        doc.setFillColor(148, 163, 184)
+        doc.triangle(arrowX - 1.6, y + boxH + 3.8, arrowX + 1.6, y + boxH + 3.8, arrowX, y + boxH + 6.2, 'F')
+      }
+
+      y += boxH + 8
+    })
+
+    // Add page numbers on all pages
+    const totalPages = doc.getNumberOfPages()
+    for (let p = 1; p <= totalPages; p++) {
+      doc.setPage(p)
+      doc.setFont('helvetica', 'normal')
+      doc.setFontSize(8)
+      doc.setTextColor(148, 163, 184)
+      doc.text(`AETHERCV AI - 42-Day Aptitude Roadmap  |  Page ${p} of ${totalPages}`, 14, 290)
+    }
+
+    doc.save('aethercv-42-day-aptitude-roadmap.pdf')
+  }
+
   return (
     <div className="min-h-screen bg-[#07101F] text-slate-100 pt-24 pb-16 px-3 sm:px-6">
       <div className="max-w-7xl mx-auto space-y-6">
@@ -466,8 +632,15 @@ export default function AptitudePrepClient() {
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                onClick={handleExportFlowchartPdf}
+                onClick={handleExportDailyRoadmapPdf}
                 className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold bg-gradient-to-r from-[#4D48E6] to-[#2662EB] hover:opacity-95 text-white shadow-[0_0_20px_rgba(77,72,230,0.35)]"
+              >
+                <Download className="w-3.5 h-3.5" /> 42-Day Roadmap PDF
+              </button>
+              <button
+                type="button"
+                onClick={handleExportFlowchartPdf}
+                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold bg-[#111D34] hover:bg-[#162440] text-sky-300 border border-blue-500/30"
               >
                 <Download className="w-3.5 h-3.5" /> Flowchart PDF
               </button>
