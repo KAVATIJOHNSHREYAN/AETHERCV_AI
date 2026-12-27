@@ -6,6 +6,7 @@ import Link from "next/link"
 import { Calculator, BookOpen, GraduationCap, Camera, LogIn, Sparkles, ArrowRight, ShieldCheck, Cpu } from "lucide-react"
 import Script from 'next/script'
 import { motion } from 'framer-motion'
+import { AppFaqSection } from '@/components/app-faq-section'
 
 export default function Home() {
   const jsonLd = [
@@ -401,6 +402,9 @@ export default function Home() {
           
         </div>
       </motion.div>
+
+      {/* Entire App FAQs Section */}
+      <AppFaqSection />
     </div>
   )
 }

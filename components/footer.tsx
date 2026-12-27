@@ -34,6 +34,12 @@ export function Footer() {
             </div>
           </div>
           <div className="flex items-center gap-4">
+            <Link
+              href="/faqs"
+              className="text-xs font-semibold text-[#9CAEC9] hover:text-[#4F7DFF] transition-colors px-3 py-1.5 rounded-xl border border-blue-500/20 hover:bg-blue-600/15"
+            >
+              FAQs
+            </Link>
             <a 
               href="https://github.com/KAVATIJOHNSHREYAN/" 
               target="_blank" 
