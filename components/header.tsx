@@ -6,7 +6,7 @@ import Image from "next/image"
 import { usePathname } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { ModeToggle } from "@/components/mode-toggle"
-import { Menu, X, Laptop, Smartphone, ChevronDown, Calculator, FileText, SearchCheck, Mail, Linkedin, Github, LogIn, Camera, Sparkles, UserCheck, Target, DollarSign } from "lucide-react"
+import { Menu, X, Laptop, Smartphone, ChevronDown, Calculator, FileText, SearchCheck, Mail, Linkedin, Github, LogIn, Camera, Sparkles, UserCheck, Target, DollarSign, Globe, Code2 } from "lucide-react"
 import { motion, AnimatePresence } from "framer-motion"
 import { DeviceCompatibilityModal } from "@/components/device-compatibility-modal"
 
@@ -68,6 +68,7 @@ export default function Header() {
     {
       name: 'AI Resume Suite',
       subItems: [
+        { name: 'AI Portfolio Builder', href: '/portfolio-builder', icon: Globe, badge: 'Deploy' },
         { name: 'AI Interview Prep Suite', href: '/interview-prep', icon: Sparkles, badge: 'Live Mock' },
         { name: 'AI Global Salary Predictor', href: '/global-salary-predictor', icon: DollarSign, badge: 'Live Data' },
         { name: 'AI Skill Gap Analyzer', href: '/skill-gap-analyzer', icon: Target, badge: 'New AI' },
@@ -81,6 +82,7 @@ export default function Header() {
       subItems: [
         { name: 'LinkedIn Optimizer', href: '/linkedin', icon: Linkedin, badge: 'Recruiter SEO' },
         { name: 'GitHub Optimizer', href: '/github', icon: Github, badge: 'Engineering' },
+        { name: 'Coding Profile Optimizer', href: '/coding-profile', icon: Code2, badge: 'DSA' },
       ],
     },
   ]
