@@ -1,0 +1,312 @@
+export type AptitudePillarId = 'quant' | 'reasoning' | 'verbal'
+
+export interface TrickTopic {
+  id: string
+  pillar: AptitudePillarId
+  title: string
+  examWeight: 'High' | 'Medium'
+  formula: string
+  shortcutTrick: string
+  exampleProblem: string
+  exampleSolution: string
+  commonTrap: string
+}
+
+export interface AptitudeQuestion {
+  id: string
+  pillar: AptitudePillarId
+  topic: string
+  question: string
+  options: string[]
+  correctIndex: number
+  shortcutExplanation: string
+}
+
+export interface RoadmapWeek {
+  week: number
+  title: string
+  pillarFocus: string
+  topics: string[]
+  dailyTarget: string
+  milestone: string
+}
+
+export const APTITUDE_TOPICS: TrickTopic[] = [
+  // QUANTITATIVE APTITUDE
+  {
+    id: 'q-pct',
+    pillar: 'quant',
+    title: 'Percentages & Successive Change',
+    examWeight: 'High',
+    formula: 'Net % Change = x + y + (xy / 100)',
+    shortcutTrick: 'Memorize fraction-to-percent pairs: 1/6 = 16.67%, 1/7 = 14.28%, 1/8 = 12.5%, 1/9 = 11.11%, 1/12 = 8.33%. Convert % to fractions to avoid decimals.',
+    exampleProblem: 'A price increases by 20% and then decreases by 20%. What is the net percentage change?',
+    exampleSolution: 'Using x + y + xy/100: +20 - 20 + (20 × -20)/100 = -4% (4% decrease).',
+    commonTrap: 'Assuming +20% followed by -20% cancels out to 0%. Always apply the successive formula.',
+  },
+  {
+    id: 'q-tw',
+    pillar: 'quant',
+    title: 'Time & Work (LCM Method)',
+    examWeight: 'High',
+    formula: 'Total Work = LCM(days), Efficiency = Total Work / Days',
+    shortcutTrick: 'Never use 1/A + 1/B fractions! Take LCM of given days as Total Work, find daily units for each worker, and divide.',
+    exampleProblem: 'A completes a job in 12 days, B in 18 days. How long together?',
+    exampleSolution: 'LCM(12, 18) = 36 units. A = 3 units/day, B = 2 units/day. Together = 5 units/day → 36/5 = 7.2 days.',
+    commonTrap: 'Forgetting to subtract efficiency when a pipe is emptying a tank (negative work).',
+  },
+  {
+    id: 'q-tsd',
+    pillar: 'quant',
+    title: 'Time, Speed & Distance (Trains & Boats)',
+    examWeight: 'High',
+    formula: 'km/h × (5/18) = m/s  |  Avg Speed (equal dist) = 2xy / (x + y)',
+    shortcutTrick: 'Opposite directions → ADD speeds. Same direction → SUBTRACT speeds. Train crossing a pole = train length; crossing a platform = train + platform length.',
+    exampleProblem: 'A 150m train runs at 54 km/h. Time to cross a 250m platform?',
+    exampleSolution: 'Speed = 54 × 5/18 = 15 m/s. Total distance = 150 + 250 = 400m. Time = 400/15 = 26.67 sec.',
+    commonTrap: 'Mixing km/h with meters without converting via 5/18.',
+  },
+  {
+    id: 'q-pl',
+    pillar: 'quant',
+    title: 'Profit, Loss & Discount',
+    examWeight: 'High',
+    formula: 'CP / MP = (100 - Discount%) / (100 + Profit%)',
+    shortcutTrick: 'Use the direct CP:MP ratio shortcut! If discount is 10% and profit is 20%, CP/MP = 90/120 = 3/4.',
+    exampleProblem: 'After a 20% discount, a seller still makes 20% profit. If CP is 400, find Marked Price.',
+    exampleSolution: 'CP/MP = (100-20)/(100+20) = 80/120 = 2/3. Since 2 parts = 400, MP (3 parts) = 600.',
+    commonTrap: 'Calculating profit % on Selling Price instead of Cost Price.',
+  },
+  {
+    id: 'q-pnc',
+    pillar: 'quant',
+    title: 'Permutations, Combinations & Probability',
+    examWeight: 'Medium',
+    formula: 'nCr = n! / (r!(n-r)!)  |  P(At least 1) = 1 - P(None)',
+    shortcutTrick: 'For "at least one" probability questions, ALWAYS compute 1 - P(none). For vowels together, tie all vowels into 1 super-letter and multiply by internal arrangements.',
+    exampleProblem: 'In how many ways can letters of "APPLE" be arranged?',
+    exampleSolution: '5 letters with P repeated twice → 5! / 2! = 120 / 2 = 60 ways.',
+    commonTrap: 'Forgetting to divide by factorials of repeated letters.',
+  },
+
+  // LOGICAL REASONING
+  {
+    id: 'r-syl',
+    pillar: 'reasoning',
+    title: 'Syllogisms (Venn + 100/50 Rule)',
+    examWeight: 'High',
+    formula: 'All = (100, 50) | Some = (50, 50) | No = (100, 100)',
+    shortcutTrick: 'Draw the minimum-overlap Venn diagram first. A definite conclusion is true ONLY if it holds in ALL valid diagrams. "Possibility" is true if it holds in even ONE diagram.',
+    exampleProblem: 'All A are B. Some B are C. Conclusion: Some A are C.',
+    exampleSolution: 'False (cannot be determined) because C can overlap B completely outside A.',
+    commonTrap: 'Treating "Some A are B" as meaning "Some A are NOT B" (in logic, Some allows All).',
+  },
+  {
+    id: 'r-seat',
+    pillar: 'reasoning',
+    title: 'Seating Arrangements (Circular & Linear)',
+    examWeight: 'High',
+    formula: 'Facing Center: Left = Clockwise, Right = Anti-Clockwise',
+    shortcutTrick: 'Never start with "A is adjacent to B". Always lock the most fixed clue first (e.g., "A sits 2nd to the left of B" or "A sits at an extreme end").',
+    exampleProblem: '6 people face center. A is opposite D, B is immediate right of A. Who is immediate left of D?',
+    exampleSolution: 'Since B is immediate right (anti-clockwise) of A, opposite to B is immediate right of D, not left. Map positions 1–6 around a circle to verify in 5 seconds.',
+    commonTrap: 'Reversing left/right when people face AWAY from the center.',
+  },
+  {
+    id: 'r-blood',
+    pillar: 'reasoning',
+    title: 'Blood Relations (Generation Tree)',
+    examWeight: 'High',
+    formula: 'Use (+) Male, (-) Female, (=) Married, (|) Parent-Child',
+    shortcutTrick: 'For "Pointing to a photo..." questions, read BACKWARDS from "my" (the speaker) to build the exact relation in 10 seconds.',
+    exampleProblem: 'Pointing to a man, Riya says, "He is the only son of my mother\'s father." How is the man related to Riya?',
+    exampleSolution: 'Backwards: Riya\'s mother\'s father = Maternal Grandfather → his only son = Maternal Uncle.',
+    commonTrap: 'Assuming gender from a person\'s name without explicit clues.',
+  },
+  {
+    id: 'r-series',
+    pillar: 'reasoning',
+    title: 'Number & Letter Series',
+    examWeight: 'Medium',
+    formula: 'Check: Difference → Double Difference → Squares/Cubes → Alternating',
+    shortcutTrick: 'If numbers jump rapidly, test ×n ± k or squares/cubes (n² ± 1, n³ ± n). If numbers rise and fall, split into two alternating series.',
+    exampleProblem: 'Find next term: 2, 6, 12, 20, 30, ?',
+    exampleSolution: 'Differences are +4, +6, +8, +10 → next is +12 → 42 (also n² + n for n=1..6).',
+    commonTrap: 'Spending too long on single difference when it is an alternating dual series.',
+  },
+
+  // VERBAL ABILITY
+  {
+    id: 'v-err',
+    pillar: 'verbal',
+    title: 'Error Spotting & Subject-Verb Agreement',
+    examWeight: 'High',
+    formula: 'Each / Every / Neither / Either / One of the + Plural Noun → Singular Verb',
+    shortcutTrick: 'Cross out prepositional phrases ("of the students", "along with his friends") to spot the TRUE subject and match its singular/plural verb.',
+    exampleProblem: 'Spot error: "Neither the manager nor the employees was present."',
+    exampleSolution: 'With "Neither...nor", the verb agrees with the NEARER subject ("employees" → plural) → use "were present".',
+    commonTrap: 'Matching the verb to the noun right before it instead of the actual subject.',
+  },
+  {
+    id: 'v-pj',
+    pillar: 'verbal',
+    title: 'Para Jumbles (Mandatory Pair Method)',
+    examWeight: 'High',
+    formula: 'Opening Sentence = Introduces Noun (No pronouns: he, it, this, however)',
+    shortcutTrick: 'Don\'t read all 4 sentences from scratch! Find ONE mandatory pair (e.g., Full Name → Pronoun, or Acronym introduction → Acronym use, or Cause → "Therefore") and eliminate 3 options instantly.',
+    exampleProblem: 'Which sentence opens: (A) It revolutionizes search. (B) AI is transforming tech.',
+    exampleSolution: '(B) introduces "AI", and (A) refers to it via "It" → mandatory pair is B-A.',
+    commonTrap: 'Picking a sentence starting with "However", "Moreover", or "Thus" as the opening sentence.',
+  },
+  {
+    id: 'v-rc',
+    pillar: 'verbal',
+    title: 'Reading Comprehension (Question-First Scan)',
+    examWeight: 'High',
+    formula: 'Main Idea = First & Last Paragraph | Tone = Adjectives & Transition Words',
+    shortcutTrick: 'Read the questions FIRST (15 sec), then skim the passage for keywords. Eliminate extreme options containing "always", "never", "only", or "completely".',
+    exampleProblem: 'How to identify the author\'s tone quickly?',
+    exampleSolution: 'Look for contrast words ("however", "yet", "unfortunately") — the author\'s true opinion almost always comes AFTER the contrast word.',
+    commonTrap: 'Choosing an option that is factually true in real life but NOT stated in the passage.',
+  },
+]
+
+export const APTITUDE_QUESTIONS: AptitudeQuestion[] = [
+  {
+    id: 'aq1',
+    pillar: 'quant',
+    topic: 'Percentages',
+    question: 'A salary is first increased by 25% and then decreased by 20%. What is the net percentage change?',
+    options: ['0% (No change)', '5% increase', '5% decrease', '2% decrease'],
+    correctIndex: 0,
+    shortcutExplanation: 'Net % = +25 - 20 + (25 × -20)/100 = 5 - 5 = 0%. Or via fractions: (5/4) × (4/5) = 1 (no change).',
+  },
+  {
+    id: 'aq2',
+    pillar: 'quant',
+    topic: 'Time & Work',
+    question: 'A can finish a task in 10 days and B in 15 days. If they work together, how many days will they take?',
+    options: ['5 days', '6 days', '7.5 days', '8 days'],
+    correctIndex: 1,
+    shortcutExplanation: 'LCM(10, 15) = 30 units. A = 3 units/day, B = 2 units/day. Together = 5 units/day → 30 / 5 = 6 days.',
+  },
+  {
+    id: 'aq3',
+    pillar: 'quant',
+    topic: 'Time, Speed & Distance',
+    question: 'A 180m long train crosses a telegraph pole in 9 seconds. What is its speed in km/h?',
+    options: ['60 km/h', '72 km/h', '80 km/h', '54 km/h'],
+    correctIndex: 1,
+    shortcutExplanation: 'Speed = 180 / 9 = 20 m/s. Convert to km/h: 20 × (18/5) = 72 km/h.',
+  },
+  {
+    id: 'aq4',
+    pillar: 'quant',
+    topic: 'Profit & Loss',
+    question: 'By selling an item for ₹720, a shopkeeper incurs a 10% loss. What should be the selling price to gain 20%?',
+    options: ['₹880', '₹920', '₹960', '₹1000'],
+    correctIndex: 2,
+    shortcutExplanation: '90% of CP = 720 → 1% = 8. For 20% gain, SP = 120% = 120 × 8 = ₹960.',
+  },
+  {
+    id: 'aq5',
+    pillar: 'reasoning',
+    topic: 'Number Series',
+    question: 'Find the missing number in the series: 3, 10, 29, 66, 127, ?',
+    options: ['216', '218', '220', '224'],
+    correctIndex: 1,
+    shortcutExplanation: 'Pattern is n³ + 2: 1³+2=3, 2³+2=10, 3³+2=29, 4³+2=66, 5³+2=127, 6³+2 = 218.',
+  },
+  {
+    id: 'aq6',
+    pillar: 'reasoning',
+    topic: 'Blood Relations',
+    question: 'Pointing to a woman, Aarav said, "Her mother is the only daughter of my mother." How is Aarav related to the woman?',
+    options: ['Father', 'Brother', 'Maternal Uncle', 'Grandfather'],
+    correctIndex: 2,
+    shortcutExplanation: 'Only daughter of Aarav\'s mother = Aarav\'s sister. So the woman is Aarav\'s sister\'s daughter → Aarav is her Maternal Uncle.',
+  },
+  {
+    id: 'aq7',
+    pillar: 'reasoning',
+    topic: 'Syllogisms',
+    question: 'Statements: All laptops are devices. Some devices are wireless. Conclusion I: Some laptops are wireless. Conclusion II: All devices are laptops.',
+    options: ['Only I follows', 'Only II follows', 'Both I and II follow', 'Neither I nor II follows'],
+    correctIndex: 3,
+    shortcutExplanation: 'In the minimum-overlap Venn diagram, wireless devices need not overlap laptops, and devices is larger than laptops. Neither definitely follows.',
+  },
+  {
+    id: 'aq8',
+    pillar: 'verbal',
+    topic: 'Subject-Verb Agreement',
+    question: 'Choose the grammatically correct sentence:',
+    options: [
+      'One of my friends have moved to Seattle.',
+      'Each of the candidates were given a badge.',
+      'Neither the lead nor the developers are available.',
+      'The quality of these modules are impressive.',
+    ],
+    correctIndex: 2,
+    shortcutExplanation: 'With "Neither...nor", the verb agrees with the nearer subject ("developers" → plural → "are"). "One of", "Each of", and "The quality" all require singular verbs.',
+  },
+  {
+    id: 'aq9',
+    pillar: 'verbal',
+    topic: 'Para Jumbles',
+    question: 'Arrange into a coherent paragraph: (P) This shift has reduced deployment time by 60%. (Q) Modern teams adopt CI/CD pipelines early. (R) As a result, releases happen daily instead of monthly.',
+    options: ['Q - P - R', 'P - Q - R', 'R - Q - P', 'Q - R - P'],
+    correctIndex: 0,
+    shortcutExplanation: 'Q introduces the subject ("CI/CD pipelines"). P refers back via "This shift". R concludes with "As a result". Mandatory order: Q-P-R.',
+  },
+]
+
+export const APTITUDE_ROADMAP: RoadmapWeek[] = [
+  {
+    week: 1,
+    title: 'Arithmetic Speed Foundation',
+    pillarFocus: 'Quantitative Aptitude',
+    topics: ['Fraction-to-Percent Table', 'Percentages & Ratios', 'Averages & Mixtures', 'Profit, Loss & Discount'],
+    dailyTarget: '25 timed questions / day (45 mins)',
+    milestone: 'Solve arithmetic questions in under 50 seconds using ratio & fraction shortcuts.',
+  },
+  {
+    week: 2,
+    title: 'Core Quant & Combinatorics',
+    pillarFocus: 'Quantitative Aptitude',
+    topics: ['Time & Work (LCM Method)', 'Pipes & Cisterns', 'Time, Speed & Distance', 'Permutations, Combinations & Probability'],
+    dailyTarget: '25 timed questions / day (50 mins)',
+    milestone: 'Hit 85%+ accuracy on TCS NQT, Infosys, and AMCAT Quant sectionals.',
+  },
+  {
+    week: 3,
+    title: 'Analytical & Logical Reasoning',
+    pillarFocus: 'Logical Reasoning',
+    topics: ['Syllogisms (Venn Diagrams)', 'Blood Relations & Directions', 'Number & Letter Series', 'Coding-Decoding'],
+    dailyTarget: '20 reasoning sets / day (40 mins)',
+    milestone: 'Zero silly errors on deduction and relation trees.',
+  },
+  {
+    week: 4,
+    title: 'Puzzles & Seating Mastery',
+    pillarFocus: 'Logical Reasoning + DI',
+    topics: ['Circular & Linear Seating Arrangements', 'Floor & Scheduling Puzzles', 'Data Interpretation (Bar/Pie/Tables)', 'Data Sufficiency'],
+    dailyTarget: '3 full puzzle sets + 2 DI sets / day',
+    milestone: 'Crack 5-question seating & DI sets in under 4 minutes.',
+  },
+  {
+    week: 5,
+    title: 'Verbal Accuracy & Speed Reading',
+    pillarFocus: 'Verbal Ability',
+    topics: ['Subject-Verb Agreement & Tenses', 'Error Spotting & Sentence Correction', 'Para Jumbles (Mandatory Pairs)', 'Reading Comprehension (Question-First)'],
+    dailyTarget: '2 RC passages + 15 grammar drills / day',
+    milestone: 'Achieve 90%+ accuracy in Verbal sectionals.',
+  },
+  {
+    week: 6,
+    title: 'Full-Length Company Mock Tests',
+    pillarFocus: 'Full Placement Simulation',
+    topics: ['TCS NQT / Cognizant / Deloitte Mocks', 'Amazon / Microsoft OA Aptitude Rounds', 'Error Log Revision', 'Time-per-Question Calibration'],
+    dailyTarget: '1 full 60-min timed mock + 30-min review',
+    milestone: 'Consistently score 85th+ percentile across Quant, Reasoning & Verbal.',
+  },
+]
