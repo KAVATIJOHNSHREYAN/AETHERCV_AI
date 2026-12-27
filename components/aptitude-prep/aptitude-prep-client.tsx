@@ -331,8 +331,15 @@ export default function AptitudePrepClient() {
     doc.setLineWidth(0.7)
     doc.line(82, 106, 128, 106)
 
-    // 3 Graphical Contact Cards
+    // 4 Graphical Contact Cards
     const cards = [
+      {
+        badge: 'WEB',
+        badgeRgb: [77, 72, 230] as [number, number, number],
+        label: 'PORTFOLIO WEBSITE (LAPTOP FORMAT)',
+        value: 'kavatijohnshreyan-github-io.vercel.app',
+        url: 'https://kavatijohnshreyan-github-io.vercel.app/',
+      },
       {
         badge: 'GH',
         badgeRgb: [15, 23, 42] as [number, number, number],
@@ -356,10 +363,10 @@ export default function AptitudePrepClient() {
       },
     ]
 
-    let cardY = 118
+    let cardY = 113
     const cardX = 22
     const cardW = 166
-    const cardH = 28
+    const cardH = 24
 
     cards.forEach((c) => {
       // Card container
@@ -374,40 +381,40 @@ export default function AptitudePrepClient() {
 
       // Icon badge circle
       doc.setFillColor(c.badgeRgb[0], c.badgeRgb[1], c.badgeRgb[2])
-      doc.circle(cardX + 18, cardY + cardH / 2, 7.5, 'F')
+      doc.circle(cardX + 17, cardY + cardH / 2, 7, 'F')
       doc.setTextColor(255, 255, 255)
       doc.setFont('helvetica', 'bold')
-      doc.setFontSize(10)
-      doc.text(c.badge, cardX + 18, cardY + cardH / 2 + 1.5, { align: 'center' })
+      doc.setFontSize(c.badge.length > 2 ? 7.5 : 10)
+      doc.text(c.badge, cardX + 17, cardY + cardH / 2 + 1.3, { align: 'center' })
 
       // Label
       doc.setFont('helvetica', 'bold')
-      doc.setFontSize(8)
+      doc.setFontSize(7.8)
       doc.setTextColor(100, 116, 139)
-      doc.text(c.label, cardX + 31, cardY + 10.5)
+      doc.text(c.label, cardX + 30, cardY + 9.2)
 
       // Clickable Link Value
       doc.setFont('helvetica', 'bold')
-      doc.setFontSize(10.5)
+      doc.setFontSize(10)
       doc.setTextColor(37, 99, 235)
-      doc.textWithLink(c.value, cardX + 31, cardY + 19, { url: c.url })
+      doc.textWithLink(c.value, cardX + 30, cardY + 17, { url: c.url })
 
-      cardY += cardH + 10
+      cardY += cardH + 7
     })
 
     // Bottom Motivational / Branding Box
     doc.setFillColor(238, 242, 255)
     doc.setDrawColor(165, 180, 252)
     doc.setLineWidth(0.4)
-    doc.roundedRect(22, 238, 166, 26, 4, 4, 'FD')
+    doc.roundedRect(22, 244, 166, 24, 4, 4, 'FD')
     doc.setFont('helvetica', 'bold')
     doc.setFontSize(10)
     doc.setTextColor(49, 46, 129)
-    doc.text('AETHERCV AI - Built for Campus & Tech Placements', 105, 248, { align: 'center' })
+    doc.text('AETHERCV AI - Built for Campus & Tech Placements', 105, 253.5, { align: 'center' })
     doc.setFont('helvetica', 'normal')
     doc.setFontSize(8.5)
     doc.setTextColor(71, 85, 105)
-    doc.text('Star the repository on GitHub and connect on LinkedIn for updates & new modules.', 105, 256, { align: 'center' })
+    doc.text('Star the repository on GitHub and connect on LinkedIn for updates & new modules.', 105, 261.5, { align: 'center' })
   }
 
   const handleExportFlowchartPdf = async () => {
