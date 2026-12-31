@@ -262,7 +262,8 @@ export default function LoginPage() {
             const storageData = JSON.stringify({
                 attendance_data: data.attendanceData,
                 attendanceData: data.attendanceData,
-                studentName: 'Student'
+                username: username.trim(),
+                studentName: username.trim() || 'Student'
             });
             
             localStorage.setItem('attendanceData', storageData);
