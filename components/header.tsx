@@ -79,7 +79,6 @@ export default function Header() {
     {
       name: 'AI Resume Suite',
       subItems: [
-        { name: 'AI Salary Predictor', href: '/global-salary-predictor', icon: DollarSign, badge: 'Live Data' },
         { name: 'AI Skill Gap Analyzer', href: '/skill-gap-analyzer', icon: Target, badge: 'Skill Audit' },
         { name: 'AI Resume Builder', href: '/resume-builder', icon: FileText, badge: '15 Templates' },
         { name: 'AI Resume Analyzer', href: '/resume-analyzer', icon: SearchCheck, badge: '100-Pt ATS' },

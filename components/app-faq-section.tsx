@@ -92,7 +92,7 @@ const APP_FAQS: FaqItem[] = [
     category: 'Resume & Career',
     question: 'What tools are inside the AI Resume Suite?',
     answer:
-      'The AI Resume Suite includes the AI Resume Builder (15 ATS-friendly templates), AI Resume Analyzer (100-point ATS audit), AI Cover Letter Generator, AI Skill Gap Analyzer, and AI Global Salary Predictor with live market benchmarks.',
+      'The AI Resume Suite includes the AI Resume Builder (15 ATS-friendly templates), AI Resume Analyzer (100-point ATS audit), AI Cover Letter Generator, and AI Skill Gap Analyzer.',
   },
 
   // Portfolio & Profiles
