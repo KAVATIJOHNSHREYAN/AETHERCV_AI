@@ -10,9 +10,11 @@ import {
   Eye,
   EyeOff,
   Lock,
+  LogOut,
   Pin,
   Plus,
   Search,
+  ShieldCheck,
   StickyNote,
   Trash2,
 } from 'lucide-react'
@@ -35,8 +37,18 @@ interface CalendarEvent {
   type: 'Exam' | 'OA / Interview' | 'Assignment' | 'Personal'
 }
 
-const NOTES_KEY = 'aethercv_student_notes_v1'
-const EVENTS_KEY = 'aethercv_student_calendar_events_v1'
+const SESSION_USER_KEY = 'aethercv_notes_active_user_v1'
+
+function hashPin(userId: string, pin: string): string {
+  // Deterministic lightweight salted hash for local PIN verification
+  const input = `${userId.toLowerCase()}::${pin}::aethercv_salt`
+  let h = 2166136261
+  for (let i = 0; i < input.length; i++) {
+    h ^= input.charCodeAt(i)
+    h = Math.imul(h, 16777619)
+  }
+  return (h >>> 0).toString(16)
+}
 
 function toYMD(d: Date): string {
   const y = d.getFullYear()
@@ -46,6 +58,12 @@ function toYMD(d: Date): string {
 }
 
 export default function NotesCalendarClient() {
+  // Per-User Vault Auth State (sessionStorage so closing tab auto-locks!)
+  const [activeUser, setActiveUser] = useState<string | null>(null)
+  const [loginId, setLoginId] = useState('')
+  const [loginPin, setLoginPin] = useState('')
+  const [authError, setAuthError] = useState<string | null>(null)
+
   const [activeTab, setActiveTab] = useState<'notes' | 'calendar'>('notes')
 
   // Notes state
@@ -67,21 +85,75 @@ export default function NotesCalendarClient() {
   const [eventTime, setEventTime] = useState('10:00')
   const [eventType, setEventType] = useState<CalendarEvent['type']>('Exam')
 
+  // Restore active session for current tab only
   useEffect(() => {
     try {
-      const savedNotes = localStorage.getItem(NOTES_KEY)
-      if (savedNotes) setNotes(JSON.parse(savedNotes))
-      const savedEvents = localStorage.getItem(EVENTS_KEY)
-      if (savedEvents) setEvents(JSON.parse(savedEvents))
+      const sessUser = sessionStorage.getItem(SESSION_USER_KEY)
+      if (sessUser) setActiveUser(sessUser)
     } catch {
       // ignore
     }
   }, [])
 
+  // Load ONLY the active user's isolated notes & calendar events
+  useEffect(() => {
+    if (!activeUser) {
+      setNotes([])
+      setEvents([])
+      return
+    }
+    try {
+      const savedNotes = localStorage.getItem(`aethercv_student_notes_${activeUser}`)
+      setNotes(savedNotes ? JSON.parse(savedNotes) : [])
+      const savedEvents = localStorage.getItem(`aethercv_student_events_${activeUser}`)
+      setEvents(savedEvents ? JSON.parse(savedEvents) : [])
+    } catch {
+      setNotes([])
+      setEvents([])
+    }
+  }, [activeUser])
+
+  const handleUnlockVault = (e: React.FormEvent) => {
+    e.preventDefault()
+    const cleanId = loginId.trim().toLowerCase().replace(/[^a-z0-9._-]/g, '')
+    const cleanPin = loginPin.trim()
+    if (!cleanId) {
+      setAuthError('Please enter your Student Roll No or Username.')
+      return
+    }
+    if (cleanPin.length < 4) {
+      setAuthError('PIN must be at least 4 characters/digits.')
+      return
+    }
+    const pinKey = `aethercv_vault_pin_${cleanId}`
+    const expectedHash = hashPin(cleanId, cleanPin)
+    const storedHash = localStorage.getItem(pinKey)
+
+    if (storedHash && storedHash !== expectedHash) {
+      setAuthError('Incorrect PIN for this Roll No / Username.')
+      return
+    }
+    if (!storedHash) {
+      localStorage.setItem(pinKey, expectedHash)
+    }
+    sessionStorage.setItem(SESSION_USER_KEY, cleanId)
+    setActiveUser(cleanId)
+    setLoginPin('')
+    setAuthError(null)
+  }
+
+  const handleLockVault = () => {
+    sessionStorage.removeItem(SESSION_USER_KEY)
+    setActiveUser(null)
+    setRevealedIds([])
+    setLoginPin('')
+  }
+
   const persistNotes = (next: StudentNote[]) => {
     setNotes(next)
+    if (!activeUser) return
     try {
-      localStorage.setItem(NOTES_KEY, JSON.stringify(next))
+      localStorage.setItem(`aethercv_student_notes_${activeUser}`, JSON.stringify(next))
     } catch {
       // ignore
     }
@@ -89,8 +161,9 @@ export default function NotesCalendarClient() {
 
   const persistEvents = (next: CalendarEvent[]) => {
     setEvents(next)
+    if (!activeUser) return
     try {
-      localStorage.setItem(EVENTS_KEY, JSON.stringify(next))
+      localStorage.setItem(`aethercv_student_events_${activeUser}`, JSON.stringify(next))
     } catch {
       // ignore
     }
@@ -169,6 +242,67 @@ export default function NotesCalendarClient() {
     .sort((a, b) => a.date.localeCompare(b.date))
     .slice(0, 6)
 
+  if (!activeUser) {
+    return (
+      <div className="min-h-screen bg-[#07101F] text-slate-100 pt-28 pb-16 px-4 flex items-center justify-center">
+        <form
+          onSubmit={handleUnlockVault}
+          className="w-full max-w-md rounded-3xl bg-[#0C162B]/95 border border-blue-500/25 p-7 shadow-2xl space-y-5"
+        >
+          <div className="text-center space-y-2">
+            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#4D48E6] to-[#2662EB] flex items-center justify-center text-white mx-auto shadow-lg">
+              <ShieldCheck className="w-6 h-6" />
+            </div>
+            <h1 className="text-xl font-bold text-white">Private Student Notes &amp; Calendar</h1>
+            <p className="text-xs text-slate-400 leading-relaxed">
+              Enter your Roll No / Username &amp; a 4-digit PIN. Each student gets an isolated vault — closing the tab auto-locks it on shared laptops.
+            </p>
+          </div>
+
+          {authError && (
+            <div className="p-3 rounded-xl bg-amber-500/15 border border-amber-400/40 text-xs text-amber-200 font-semibold">
+              {authError}
+            </div>
+          )}
+
+          <div className="space-y-3">
+            <div className="space-y-1">
+              <label className="text-[11px] font-bold uppercase text-sky-300">
+                Student Roll No / Username
+              </label>
+              <input
+                type="text"
+                value={loginId}
+                onChange={(e) => setLoginId(e.target.value)}
+                placeholder="e.g. 2400033326 or shreyan"
+                className="w-full px-4 py-2.5 rounded-xl bg-[#111D34] border border-blue-500/25 text-xs sm:text-sm text-white focus:outline-none focus:border-blue-400"
+              />
+            </div>
+            <div className="space-y-1">
+              <label className="text-[11px] font-bold uppercase text-sky-300">
+                Private Vault PIN (min 4 chars)
+              </label>
+              <input
+                type="password"
+                value={loginPin}
+                onChange={(e) => setLoginPin(e.target.value)}
+                placeholder="Enter or create your PIN..."
+                className="w-full px-4 py-2.5 rounded-xl bg-[#111D34] border border-blue-500/25 text-xs sm:text-sm text-white focus:outline-none focus:border-blue-400"
+              />
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            className="w-full py-3 rounded-xl text-xs sm:text-sm font-bold bg-gradient-to-r from-[#4D48E6] to-[#2662EB] hover:opacity-95 text-white shadow-[0_0_20px_rgba(77,72,230,0.35)]"
+          >
+            Unlock / Create My Private Vault
+          </button>
+        </form>
+      </div>
+    )
+  }
+
   return (
     <div className="min-h-screen bg-[#07101F] text-slate-100 pt-24 pb-16 px-3 sm:px-6">
       <div className="max-w-7xl mx-auto space-y-6">
@@ -177,7 +311,7 @@ export default function NotesCalendarClient() {
           <div>
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/15 border border-indigo-400/30 text-indigo-300 text-xs font-semibold mb-2">
               <Lock className="w-3.5 h-3.5" />
-              <span>100% Local Browser Storage — Private to Your Device</span>
+              <span>Private Vault: @{activeUser} · Auto-Locks on Tab Close</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-bold text-white">
               Student Notes &amp; Smart Calendar
@@ -187,7 +321,7 @@ export default function NotesCalendarClient() {
             </p>
           </div>
 
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <button
               type="button"
               onClick={() => setActiveTab('notes')}
@@ -209,6 +343,14 @@ export default function NotesCalendarClient() {
               }`}
             >
               <CalendarIcon className="w-4 h-4" /> Calendar ({events.length})
+            </button>
+            <button
+              type="button"
+              onClick={handleLockVault}
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold bg-[#111D34] hover:bg-[#162440] text-amber-300 border border-amber-400/35"
+              title="Lock vault so another user on this laptop cannot view your notes"
+            >
+              <LogOut className="w-4 h-4" /> Lock &amp; Switch User
             </button>
           </div>
         </div>
