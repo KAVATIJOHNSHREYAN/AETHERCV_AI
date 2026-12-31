@@ -257,11 +257,15 @@ export default function AptitudePrepClient() {
   const handleExportMockReportPdf = async (openInTab: boolean) => {
     const { jsPDF } = await import('jspdf')
     const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' })
+
+    // Strict ASCII sanitizer so jsPDF Helvetica NEVER switches to wide UTF-16 spacing
     const sanitize = (str: string) =>
       str
+        .replace(/₹/g, 'Rs. ')
         .replace(/→/g, '->')
+        .replace(/←/g, '<-')
         .replace(/•/g, '|')
-        .replace(/—/g, '-')
+        .replace(/—|–/g, '-')
         .replace(/·/g, '|')
         .replace(/×/g, 'x')
         .replace(/÷/g, '/')
@@ -272,6 +276,28 @@ export default function AptitudePrepClient() {
         .replace(/√/g, 'sqrt')
         .replace(/π/g, 'pi')
         .replace(/°/g, ' deg')
+        .replace(/²/g, '^2')
+        .replace(/³/g, '^3')
+        .replace(/[‘’]/g, "'")
+        .replace(/[“”]/g, '"')
+        .replace(/[^\x20-\x7E\n]/g, '')
+
+    // Wrap text cleanly: max ~11 words per line AND constrained to maxWidth mm
+    const wrapFacultyText = (raw: string, maxWidthMm: number, maxWordsPerLine = 11): string[] => {
+      const clean = sanitize(raw)
+      const paragraphs = clean.split('\n')
+      const out: string[] = []
+      paragraphs.forEach((para) => {
+        const words = para.trim().split(/\s+/).filter(Boolean)
+        if (words.length === 0) return
+        for (let i = 0; i < words.length; i += maxWordsPerLine) {
+          const chunk = words.slice(i, i + maxWordsPerLine).join(' ')
+          const fitted: string[] = doc.splitTextToSize(chunk, maxWidthMm)
+          out.push(...fitted)
+        }
+      })
+      return out
+    }
 
     const correctCount = mockQuestions.filter((q) => mockAnswers[q.id] === q.correctIndex).length
     const pct = Math.round((correctCount / Math.max(1, mockQuestions.length)) * 100)
@@ -289,7 +315,7 @@ export default function AptitudePrepClient() {
     doc.setTextColor(255, 255, 255)
     doc.setFont('helvetica', 'bold')
     doc.setFontSize(15)
-    doc.text('AETHERCV AI - Mock Test Performance Report', 14, 13)
+    doc.text('AETHERCV AI - Faculty Mock Test Report', 14, 13)
     doc.setFont('helvetica', 'normal')
     doc.setFontSize(9.5)
     doc.setTextColor(148, 163, 184)
@@ -302,25 +328,25 @@ export default function AptitudePrepClient() {
     let y = 39
     const x = 14
     const boxW = 182
-    const textMaxW = boxW - 14
+    const textMaxW = boxW - 16
     const pageBottom = 278
 
     // Weak / Focus Topics Summary Box
     if (focusTopics.length > 0) {
-      doc.setFont('helvetica', 'normal')
+      doc.setFont('helvetica', 'bold')
       doc.setFontSize(8.8)
-      const focusLines: string[] = doc.splitTextToSize(
-        sanitize(`Topics to Focus On (Wrong / Unanswered / Flagged): ${focusTopics.join(' | ')}`),
-        textMaxW
+      const focusLines = wrapFacultyText(
+        `Topics to Focus On (Wrong / Unanswered / Flagged): ${focusTopics.join(' | ')}`,
+        textMaxW,
+        10
       )
-      const fh = 9 + focusLines.length * 4.5
+      const fh = 9 + focusLines.length * 4.6
       doc.setFillColor(254, 242, 242)
       doc.setDrawColor(153, 27, 27)
       doc.setLineWidth(0.5)
       doc.roundedRect(x, y, boxW, fh, 3, 3, 'FD')
       doc.setTextColor(127, 29, 29)
-      doc.setFont('helvetica', 'bold')
-      doc.text(focusLines, x + 6, y + 6.5)
+      doc.text(focusLines, x + 7, y + 6.5)
       y += fh + 6
     }
 
@@ -335,28 +361,71 @@ export default function AptitudePrepClient() {
           : `Your Answer: ${String.fromCharCode(65 + userAns)}. ${q.options[userAns]}`
       const correctAnsText = `Correct Answer: ${String.fromCharCode(65 + q.correctIndex)}. ${q.options[q.correctIndex]}`
       const needsExplanation = !isRight || isFlagged
-      const expPrefix = isFlagged
-        ? 'Flagged Doubt - Detailed Explanation: '
-        : 'Why & How (Correct Explanation): '
+
+      // Match topic in 98-topic syllabus for Faculty Formula + Shortcut + Common Trap
+      const matchedTopic = APTITUDE_TOPICS.find(
+        (t) =>
+          q.topic.toLowerCase().includes(t.title.toLowerCase()) ||
+          t.title.toLowerCase().includes(q.topic.toLowerCase().split('(')[0].trim())
+      )
+
+      doc.setFont('helvetica', 'bold')
+      doc.setFontSize(9.2)
+      const qLines = wrapFacultyText(`Q${idx + 1}. ${q.question}`, textMaxW, 10)
 
       doc.setFont('helvetica', 'normal')
-      doc.setFontSize(8.6)
-      const qLines: string[] = doc.splitTextToSize(sanitize(`Q${idx + 1}. ${q.question}`), textMaxW)
-      const uLines: string[] = doc.splitTextToSize(sanitize(userAnsText), textMaxW)
-      const cLines: string[] = doc.splitTextToSize(sanitize(correctAnsText), textMaxW)
-      const eLines: string[] = needsExplanation
-        ? doc.splitTextToSize(sanitize(`${expPrefix}${q.shortcutExplanation}`), textMaxW)
-        : []
+      doc.setFontSize(8.5)
+      const uLines = wrapFacultyText(userAnsText, textMaxW, 10)
 
-      const lineH = 4.4
+      doc.setFont('helvetica', 'bold')
+      doc.setFontSize(8.6)
+      const cLines = wrapFacultyText(correctAnsText, textMaxW - 4, 10)
+
+      const facultyLines: string[] = []
+      if (needsExplanation) {
+        doc.setFont('helvetica', 'normal')
+        doc.setFontSize(8.3)
+        facultyLines.push(
+          ...wrapFacultyText(
+            isFlagged
+              ? 'FACULTY DEEP-DIVE (FLAGGED DOUBT): Let us break this down step by step so you never miss it again.'
+              : 'FACULTY EXPLANATION: Here is the exact concept, formula, and step-by-step method:',
+            textMaxW - 4,
+            10
+          )
+        )
+        if (matchedTopic) {
+          facultyLines.push(
+            ...wrapFacultyText(`1) Formula & Rule: ${matchedTopic.formula}`, textMaxW - 4, 10)
+          )
+          facultyLines.push(
+            ...wrapFacultyText(`2) Faculty Shortcut: ${matchedTopic.shortcutTrick}`, textMaxW - 4, 10)
+          )
+        }
+        facultyLines.push(
+          ...wrapFacultyText(
+            `${matchedTopic ? '3' : '1'}) Step-by-Step Solution: ${q.shortcutExplanation}`,
+            textMaxW - 4,
+            10
+          )
+        )
+        if (matchedTopic) {
+          facultyLines.push(
+            ...wrapFacultyText(`4) Exam Trap to Avoid: ${matchedTopic.commonTrap}`, textMaxW - 4, 10)
+          )
+        }
+      }
+
+      const lineH = 4.6
+      const expBlockH = facultyLines.length > 0 ? facultyLines.length * lineH + 7 : 0
       const boxH =
-        11 +
+        12 +
         qLines.length * lineH +
         3 +
         uLines.length * lineH +
-        2.5 +
-        cLines.length * lineH +
-        (eLines.length > 0 ? 4 + eLines.length * lineH : 0) +
+        3 +
+        (cLines.length * lineH + 4) +
+        (expBlockH > 0 ? expBlockH + 4 : 0) +
         6
 
       if (y + boxH > pageBottom) {
@@ -367,46 +436,54 @@ export default function AptitudePrepClient() {
       // Question Card
       doc.setFillColor(248, 250, 252)
       doc.setDrawColor(isRight ? 16 : 153, isRight ? 185 : 27, isRight ? 129 : 27)
-      doc.setLineWidth(0.5)
+      doc.setLineWidth(0.55)
       doc.roundedRect(x, y, boxW, boxH, 3, 3, 'FD')
 
-      let cy = y + 7
+      let cy = y + 7.5
       doc.setFont('helvetica', 'bold')
       doc.setFontSize(8.5)
       doc.setTextColor(77, 72, 230)
-      doc.text(sanitize(`Q${idx + 1} | ${q.topic}${isFlagged ? '  [FLAGGED FOR DOUBT]' : ''}`), x + 6, cy)
+      doc.text(sanitize(`Q${idx + 1} | ${q.topic}${isFlagged ? '  [FLAGGED FOR DOUBT]' : ''}`), x + 7, cy)
       doc.setTextColor(isRight ? 5 : 153, isRight ? 150 : 27, isRight ? 105 : 27)
-      doc.text(statusLabel, x + boxW - 6, cy, { align: 'right' })
+      doc.text(statusLabel, x + boxW - 7, cy, { align: 'right' })
 
-      cy += 5.5
+      cy += 6
       doc.setFont('helvetica', 'bold')
-      doc.setFontSize(9)
+      doc.setFontSize(9.2)
       doc.setTextColor(15, 23, 42)
-      doc.text(qLines, x + 6, cy)
+      doc.text(qLines, x + 7, cy)
       cy += qLines.length * lineH + 2.5
 
       doc.setFont('helvetica', 'normal')
       doc.setFontSize(8.5)
       doc.setTextColor(71, 85, 105)
-      doc.text(uLines, x + 6, cy)
-      cy += uLines.length * lineH + 2
+      doc.text(uLines, x + 7, cy)
+      cy += uLines.length * lineH + 3
 
       // Highlighted Correct Answer Strip
       doc.setFillColor(236, 253, 245)
-      doc.roundedRect(x + 5, cy - 3.4, boxW - 10, cLines.length * lineH + 2.5, 1.5, 1.5, 'F')
+      doc.setDrawColor(16, 185, 129)
+      doc.setLineWidth(0.3)
+      doc.roundedRect(x + 6, cy - 3.6, boxW - 12, cLines.length * lineH + 3.2, 1.5, 1.5, 'FD')
       doc.setFont('helvetica', 'bold')
+      doc.setFontSize(8.6)
       doc.setTextColor(4, 120, 87)
-      doc.text(cLines, x + 7, cy)
-      cy += cLines.length * lineH + 3.5
+      doc.text(cLines, x + 8, cy)
+      cy += cLines.length * lineH + 4.5
 
-      if (eLines.length > 0) {
+      // Faculty Explanation Box
+      if (facultyLines.length > 0) {
+        doc.setFillColor(238, 242, 255)
+        doc.setDrawColor(165, 180, 252)
+        doc.setLineWidth(0.3)
+        doc.roundedRect(x + 6, cy - 3.4, boxW - 12, facultyLines.length * lineH + 4.5, 2, 2, 'FD')
         doc.setFont('helvetica', 'normal')
         doc.setFontSize(8.3)
         doc.setTextColor(30, 41, 59)
-        doc.text(eLines, x + 6, cy)
+        doc.text(facultyLines, x + 8.5, cy + 0.5)
       }
 
-      y += boxH + 6
+      y += boxH + 7
     })
 
     appendCreatorBackPage(doc)
@@ -417,7 +494,7 @@ export default function AptitudePrepClient() {
       doc.setFont('helvetica', 'normal')
       doc.setFontSize(8)
       doc.setTextColor(148, 163, 184)
-      doc.text(`AETHERCV AI - Mock Test Report  |  Page ${p} of ${totalPages}`, 14, 290)
+      doc.text(`AETHERCV AI - Faculty Mock Test Report  |  Page ${p} of ${totalPages}`, 14, 290)
     }
 
     if (openInTab) {
