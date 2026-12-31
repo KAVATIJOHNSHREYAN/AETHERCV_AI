@@ -5,7 +5,7 @@ import { motion } from 'framer-motion'
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { AlertCircle, CheckCircle2, XCircle, Download, Sparkles, ArrowRight } from "lucide-react"
+import { AlertCircle, CheckCircle2, XCircle, Download, Sparkles, ArrowRight, Users, Plus, X } from "lucide-react"
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { ExportSummaryModal, ExportSummaryModalProps } from "@/components/export-summary-modal"
@@ -17,6 +17,31 @@ export default function DashboardPage() {
 
   const [cleanedData, setCleanedData] = useState<any[]>([])
   const [courseWiseData, setCourseWiseData] = useState<any[]>([])
+  const [savedAccounts, setSavedAccounts] = useState<
+    { id: string; label: string; savedAt: string; data: any }[]
+  >([])
+  const [activeAccountId, setActiveAccountId] = useState<string>('')
+
+  const ERP_ACCOUNTS_KEY = 'aethercv_erp_saved_accounts_v1'
+
+  const switchAccount = (acc: { id: string; label: string; savedAt: string; data: any }) => {
+    try {
+      localStorage.setItem('attendanceData', JSON.stringify(acc.data))
+      window.location.reload()
+    } catch {
+      // ignore
+    }
+  }
+
+  const removeSavedAccount = (id: string) => {
+    const next = savedAccounts.filter((a) => a.id !== id)
+    setSavedAccounts(next)
+    try {
+      localStorage.setItem(ERP_ACCOUNTS_KEY, JSON.stringify(next))
+    } catch {
+      // ignore
+    }
+  }
 
   useEffect(() => {
     const storedData = localStorage.getItem('attendanceData')
@@ -26,6 +51,30 @@ export default function DashboardPage() {
     }
     const parsedData = JSON.parse(storedData)
     setData(parsedData)
+
+    // Auto-register this ERP account into the Instagram-style multi-account switcher
+    try {
+      const detectedId =
+        parsedData.username ||
+        parsedData.rollNo ||
+        parsedData.student_id ||
+        parsedData.studentName ||
+        `Student-${(parsedData.attendance_data?.length || 0)}`
+      const cleanId = String(detectedId).trim()
+      const existingRaw = localStorage.getItem(ERP_ACCOUNTS_KEY)
+      const existing: { id: string; label: string; savedAt: string; data: any }[] = existingRaw
+        ? JSON.parse(existingRaw)
+        : []
+      const updated = [
+        { id: cleanId, label: cleanId, savedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), data: parsedData },
+        ...existing.filter((a) => a.id !== cleanId),
+      ].slice(0, 6)
+      localStorage.setItem(ERP_ACCOUNTS_KEY, JSON.stringify(updated))
+      setSavedAccounts(updated)
+      setActiveAccountId(cleanId)
+    } catch {
+      // ignore storage errors
+    }
 
     // Process and filter data based on user request
     if (parsedData.attendance_data && parsedData.attendance_data.length > 0) {
@@ -206,6 +255,54 @@ export default function DashboardPage() {
           items={exportModalConfig.items || []}
         />
       )}
+
+      {/* Instagram-style Multi-Account ERP Switcher */}
+      <div className="mb-6 p-3.5 rounded-2xl bg-[#0C162B]/90 border border-blue-500/20 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-sky-300 mr-1">
+            <Users className="w-4 h-4" /> Switch ERP Account:
+          </span>
+          {savedAccounts.map((acc) => {
+            const isCurrent = acc.id === activeAccountId
+            return (
+              <div
+                key={acc.id}
+                className={`inline-flex items-center gap-1.5 pl-3 pr-2 py-1.5 rounded-xl text-xs font-semibold border transition-all ${
+                  isCurrent
+                    ? 'bg-gradient-to-r from-[#4D48E6] to-[#2662EB] text-white border-transparent shadow-sm'
+                    : 'bg-[#111D34] text-slate-300 border-blue-500/25 hover:border-blue-400'
+                }`}
+              >
+                <button
+                  type="button"
+                  onClick={() => !isCurrent && switchAccount(acc)}
+                  className="flex items-center gap-1.5"
+                >
+                  <span className={`w-2 h-2 rounded-full ${isCurrent ? 'bg-emerald-300' : 'bg-slate-500'}`} />
+                  <span>{acc.label}</span>
+                </button>
+                {savedAccounts.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => removeSavedAccount(acc.id)}
+                    className="ml-1 opacity-70 hover:opacity-100"
+                    title="Remove saved account"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                )}
+              </div>
+            )
+          })}
+        </div>
+
+        <Link
+          href="/login"
+          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-[#111D34] hover:bg-[#162440] text-sky-300 border border-blue-500/30"
+        >
+          <Plus className="w-3.5 h-3.5" /> Add Friend / Account
+        </Link>
+      </div>
 
       <div className="flex flex-col md:flex-row justify-between items-center mb-10 gap-4">
         <div className="relative">
