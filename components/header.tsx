@@ -76,6 +76,7 @@ export default function Header() {
       ],
     },
     { name: 'CS Fundamentals', href: '/cs-fundamentals' },
+    { name: 'Notes & Calendar', href: '/notes' },
     {
       name: 'AI Resume Suite',
       subItems: [
