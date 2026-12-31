@@ -194,26 +194,24 @@ export default function AptitudePrepClient() {
     }
   }
 
-  // 59s per-question timer for Unlimited Practice
+  // 59s per-question timer ONLY for Complex Mode in Unlimited Practice
   useEffect(() => {
-    if (activeTab !== 'quiz' || feedbackState !== 'idle') return
+    if (activeTab !== 'quiz' || feedbackState !== 'idle' || practiceDifficulty !== 'complex') return
     if (practiceTimer <= 0) {
-      if (practiceDifficulty === 'complex' || difficulty === 'complex') {
-        setAutoSkipNotice('Time limit (59s) exceeded — auto-skipped to a new question in Complex Mode!')
-        setPracticeStats((p) => ({ ...p, solved: p.solved + 1, streak: 0 }))
-        loadNextQuestion(pillarFilter)
-        setTimeout(() => setAutoSkipNotice(null), 3500)
-      }
+      setAutoSkipNotice('Time limit (59s) exceeded — auto-skipped to a new question in Complex Mode!')
+      setPracticeStats((p) => ({ ...p, solved: p.solved + 1, streak: 0 }))
+      loadNextQuestion(pillarFilter)
+      setTimeout(() => setAutoSkipNotice(null), 3500)
       return
     }
     const t = setInterval(() => setPracticeTimer((s) => Math.max(0, s - 1)), 1000)
     return () => clearInterval(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeTab, feedbackState, practiceTimer, practiceDifficulty, difficulty, pillarFilter])
+  }, [activeTab, feedbackState, practiceTimer, practiceDifficulty, pillarFilter])
 
-  // Countdown timer for Mock Test (overall + 59s per question)
+  // Countdown timer ONLY for Complex Mode in Mock Test (overall + 59s per question)
   useEffect(() => {
-    if (mockPhase !== 'running') return
+    if (mockPhase !== 'running' || difficulty !== 'complex') return
     if (secondsLeft <= 0) {
       setMockPhase('result')
       return
@@ -223,7 +221,7 @@ export default function AptitudePrepClient() {
       setMockQuestionTimer((q) => Math.max(0, q - 1))
     }, 1000)
     return () => clearInterval(t)
-  }, [mockPhase, secondsLeft])
+  }, [mockPhase, difficulty, secondsLeft])
 
   // Auto-advance in Complex Mode when 59s per-question timer hits 0 (strictly one-way, no going back)
   useEffect(() => {
@@ -1508,16 +1506,18 @@ export default function AptitudePrepClient() {
                   )}
                 </div>
                 <div className="flex items-center gap-2">
-                  <span
-                    className={`inline-flex items-center gap-1 font-mono font-bold px-2.5 py-1 rounded-full border ${
-                      practiceTimer <= 10
-                        ? 'bg-amber-500/20 text-amber-200 border-amber-400/40'
-                        : 'bg-[#111D34] text-sky-300 border-blue-500/25'
-                    }`}
-                  >
-                    <Clock className="w-3.5 h-3.5" />
-                    {practiceTimer > 0 ? `${practiceTimer}s` : 'Time Up (59s)'}
-                  </span>
+                  {practiceDifficulty === 'complex' && (
+                    <span
+                      className={`inline-flex items-center gap-1 font-mono font-bold px-2.5 py-1 rounded-full border ${
+                        practiceTimer <= 10
+                          ? 'bg-amber-500/20 text-amber-200 border-amber-400/40'
+                          : 'bg-[#111D34] text-sky-300 border-blue-500/25'
+                      }`}
+                    >
+                      <Clock className="w-3.5 h-3.5" />
+                      {practiceTimer > 0 ? `${practiceTimer}s` : 'Time Up (59s)'}
+                    </span>
+                  )}
                   <span className="uppercase font-mono text-slate-400">
                     {practiceDifficulty}
                   </span>
@@ -1831,19 +1831,23 @@ export default function AptitudePrepClient() {
                     <span className="uppercase font-mono text-sky-300">{difficulty} Mode</span>
                   </div>
                   <div className="flex items-center gap-2.5">
-                    <span
-                      className={`inline-flex items-center gap-1.5 font-mono text-xs font-bold px-2.5 py-1 rounded-xl border ${
-                        mockQuestionTimer <= 10
-                          ? 'bg-amber-500/20 border-amber-400/40 text-amber-200'
-                          : 'bg-[#111D34] border-blue-500/25 text-sky-300'
-                      }`}
-                      title="59s per-question limit"
-                    >
-                      <Timer className="w-3.5 h-3.5" /> Q: {mockQuestionTimer}s
-                    </span>
-                    <span className="inline-flex items-center gap-1.5 font-mono text-xs font-bold px-2.5 py-1 rounded-xl bg-[#111D34] border border-blue-500/25 text-amber-300">
-                      <Clock className="w-3.5 h-3.5" /> Total: {formatClock(secondsLeft)}
-                    </span>
+                    {difficulty === 'complex' && (
+                      <>
+                        <span
+                          className={`inline-flex items-center gap-1.5 font-mono text-xs font-bold px-2.5 py-1 rounded-xl border ${
+                            mockQuestionTimer <= 10
+                              ? 'bg-amber-500/20 border-amber-400/40 text-amber-200'
+                              : 'bg-[#111D34] border-blue-500/25 text-sky-300'
+                          }`}
+                          title="59s per-question limit (Complex Mode)"
+                        >
+                          <Timer className="w-3.5 h-3.5" /> Q: {mockQuestionTimer}s
+                        </span>
+                        <span className="inline-flex items-center gap-1.5 font-mono text-xs font-bold px-2.5 py-1 rounded-xl bg-[#111D34] border border-blue-500/25 text-amber-300">
+                          <Clock className="w-3.5 h-3.5" /> Total: {formatClock(secondsLeft)}
+                        </span>
+                      </>
+                    )}
                     <button
                       type="button"
                       onClick={() => setMockPhase('result')}
