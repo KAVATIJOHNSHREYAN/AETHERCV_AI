@@ -333,7 +333,7 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* AI Resume Analyzer Integration Card */}
+      {/* Aptitude, Reasoning & Verbal Prep Integration Card */}
       <div className="mb-8">
         <Card className="border border-blue-500/20 bg-gradient-to-r from-blue-500/10 via-purple-500/5 to-transparent backdrop-blur-md shadow-md rounded-2xl overflow-hidden">
           <CardContent className="p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
@@ -343,19 +343,19 @@ export default function DashboardPage() {
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <h3 className="text-lg font-bold font-poppins text-foreground">AI Resume Analyzer & ATS Auditor</h3>
+                  <h3 className="text-lg font-bold font-poppins text-foreground">Aptitude, Reasoning &amp; Verbal Prep</h3>
                   <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">
-                    New Extension
+                    98 Topics + 42-Day PDF
                   </span>
                 </div>
                 <p className="text-xs text-muted-foreground font-outfit mt-0.5 max-w-xl">
-                  Benchmark your resume against top ATS filters, audit 8-cluster tech skills, check action verbs, match job postings, and generate AI sentence rewrites.
+                  Master Quant, Logical Reasoning &amp; Verbal Ability with 10-second shortcut tricks, unlimited practice, Complex Mode 59s mock tests, and 1-question-per-page Report Card PDFs.
                 </p>
               </div>
             </div>
-            <Link href="/resume-analyzer" className="shrink-0 w-full md:w-auto">
+            <Link href="/aptitude-prep" className="shrink-0 w-full md:w-auto">
               <Button className="w-full md:w-auto font-outfit shadow-md gap-2 bg-blue-600 hover:bg-blue-700 text-white">
-                <span>Launch Resume Analyzer</span>
+                <span>Launch Aptitude Prep</span>
                 <ArrowRight className="h-4 w-4" />
               </Button>
             </Link>
