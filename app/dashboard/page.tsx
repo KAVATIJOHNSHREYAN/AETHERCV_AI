@@ -27,6 +27,7 @@ export default function DashboardPage() {
   const switchAccount = (acc: { id: string; label: string; savedAt: string; data: any }) => {
     try {
       localStorage.setItem('attendanceData', JSON.stringify(acc.data))
+      setActiveAccountId(acc.id)
       window.location.reload()
     } catch {
       // ignore
@@ -65,9 +66,12 @@ export default function DashboardPage() {
       const existing: { id: string; label: string; savedAt: string; data: any }[] = existingRaw
         ? JSON.parse(existingRaw)
         : []
+      const cleanedExisting = existing.filter(
+        (a) => a.id !== cleanId && !(cleanId !== 'Student' && a.id === 'Student')
+      )
       const updated = [
         { id: cleanId, label: cleanId, savedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), data: parsedData },
-        ...existing.filter((a) => a.id !== cleanId),
+        ...cleanedExisting,
       ].slice(0, 6)
       localStorage.setItem(ERP_ACCOUNTS_KEY, JSON.stringify(updated))
       setSavedAccounts(updated)
