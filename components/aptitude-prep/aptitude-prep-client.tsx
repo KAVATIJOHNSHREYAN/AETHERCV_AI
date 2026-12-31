@@ -25,11 +25,14 @@ import {
 import {
   ArrowRight,
   Award,
+  Bookmark,
   Brain,
   Calendar,
   CheckCircle2,
   Clock,
   Download,
+  ExternalLink,
+  Flag,
   Flame,
   Lightbulb,
   Play,
@@ -86,6 +89,7 @@ export default function AptitudePrepClient() {
   const [mockCount, setMockCount] = useState<number>(10)
   const [mockQuestions, setMockQuestions] = useState<AptitudeQuestion[]>([])
   const [mockAnswers, setMockAnswers] = useState<Record<string, number>>({})
+  const [mockFlaggedIds, setMockFlaggedIds] = useState<string[]>([])
   const [mockIndex, setMockIndex] = useState<number>(0)
   const [secondsLeft, setSecondsLeft] = useState<number>(0)
   const [mockQuestionTimer, setMockQuestionTimer] = useState<number>(59)
@@ -221,30 +225,207 @@ export default function AptitudePrepClient() {
     return () => clearInterval(t)
   }, [mockPhase, secondsLeft])
 
-  // Auto-skip unanswered question in Complex Mode when 59s per-question timer hits 0
+  // Auto-advance in Complex Mode when 59s per-question timer hits 0 (strictly one-way, no going back)
   useEffect(() => {
     if (mockPhase !== 'running' || difficulty !== 'complex') return
     if (mockQuestionTimer > 0) return
-    const currentQ = mockQuestions[mockIndex]
-    const alreadyAnswered = currentQ && mockAnswers[currentQ.id] !== undefined
-    if (!alreadyAnswered) {
-      if (mockIndex < mockQuestions.length - 1) {
-        setMockIndex((i) => i + 1)
-        setMockQuestionTimer(59)
-      } else {
-        setMockPhase('result')
-      }
+    if (mockIndex < mockQuestions.length - 1) {
+      setMockIndex((i) => i + 1)
+      setMockQuestionTimer(59)
+    } else {
+      setMockPhase('result')
     }
-  }, [mockPhase, difficulty, mockQuestionTimer, mockIndex, mockQuestions, mockAnswers])
+  }, [mockPhase, difficulty, mockQuestionTimer, mockIndex, mockQuestions.length])
+
+  const toggleFlagMockQuestion = (qId: string) => {
+    setMockFlaggedIds((prev) =>
+      prev.includes(qId) ? prev.filter((id) => id !== qId) : [...prev, qId]
+    )
+  }
 
   const startUnlimitedMockTest = () => {
     const qs = generateMockTest(pillarFilter, difficulty, mockCount)
     setMockQuestions(qs)
     setMockAnswers({})
+    setMockFlaggedIds([])
     setMockIndex(0)
     setSecondsLeft(mockCount * 59)
     setMockQuestionTimer(59)
     setMockPhase('running')
+  }
+
+  const handleExportMockReportPdf = async (openInTab: boolean) => {
+    const { jsPDF } = await import('jspdf')
+    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' })
+    const sanitize = (str: string) =>
+      str
+        .replace(/→/g, '->')
+        .replace(/•/g, '|')
+        .replace(/—/g, '-')
+        .replace(/·/g, '|')
+        .replace(/×/g, 'x')
+        .replace(/÷/g, '/')
+        .replace(/±/g, '+/-')
+        .replace(/≤/g, '<=')
+        .replace(/≥/g, '>=')
+        .replace(/≠/g, '!=')
+        .replace(/√/g, 'sqrt')
+        .replace(/π/g, 'pi')
+        .replace(/°/g, ' deg')
+
+    const correctCount = mockQuestions.filter((q) => mockAnswers[q.id] === q.correctIndex).length
+    const pct = Math.round((correctCount / Math.max(1, mockQuestions.length)) * 100)
+    const focusTopics = Array.from(
+      new Set(
+        mockQuestions
+          .filter((q) => mockAnswers[q.id] !== q.correctIndex || mockFlaggedIds.includes(q.id))
+          .map((q) => q.topic)
+      )
+    )
+
+    // Cover Banner
+    doc.setFillColor(15, 23, 42)
+    doc.rect(0, 0, 210, 32, 'F')
+    doc.setTextColor(255, 255, 255)
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(15)
+    doc.text('AETHERCV AI - Mock Test Performance Report', 14, 13)
+    doc.setFont('helvetica', 'normal')
+    doc.setFontSize(9.5)
+    doc.setTextColor(148, 163, 184)
+    doc.text(
+      `Mode: ${difficulty.toUpperCase()}  |  Score: ${correctCount}/${mockQuestions.length} (${pct}%)  |  Flagged for Doubt: ${mockFlaggedIds.length}`,
+      14,
+      22
+    )
+
+    let y = 39
+    const x = 14
+    const boxW = 182
+    const textMaxW = boxW - 14
+    const pageBottom = 278
+
+    // Weak / Focus Topics Summary Box
+    if (focusTopics.length > 0) {
+      doc.setFont('helvetica', 'normal')
+      doc.setFontSize(8.8)
+      const focusLines: string[] = doc.splitTextToSize(
+        sanitize(`Topics to Focus On (Wrong / Unanswered / Flagged): ${focusTopics.join(' | ')}`),
+        textMaxW
+      )
+      const fh = 9 + focusLines.length * 4.5
+      doc.setFillColor(254, 242, 242)
+      doc.setDrawColor(153, 27, 27)
+      doc.setLineWidth(0.5)
+      doc.roundedRect(x, y, boxW, fh, 3, 3, 'FD')
+      doc.setTextColor(127, 29, 29)
+      doc.setFont('helvetica', 'bold')
+      doc.text(focusLines, x + 6, y + 6.5)
+      y += fh + 6
+    }
+
+    mockQuestions.forEach((q, idx) => {
+      const userAns = mockAnswers[q.id]
+      const isRight = userAns === q.correctIndex
+      const isFlagged = mockFlaggedIds.includes(q.id)
+      const statusLabel = isRight ? 'CORRECT' : userAns === undefined ? 'UNANSWERED / TIMED OUT' : 'INCORRECT'
+      const userAnsText =
+        userAns === undefined
+          ? 'Your Answer: Not Attempted (Skipped / Timed Out)'
+          : `Your Answer: ${String.fromCharCode(65 + userAns)}. ${q.options[userAns]}`
+      const correctAnsText = `Correct Answer: ${String.fromCharCode(65 + q.correctIndex)}. ${q.options[q.correctIndex]}`
+      const needsExplanation = !isRight || isFlagged
+      const expPrefix = isFlagged
+        ? 'Flagged Doubt - Detailed Explanation: '
+        : 'Why & How (Correct Explanation): '
+
+      doc.setFont('helvetica', 'normal')
+      doc.setFontSize(8.6)
+      const qLines: string[] = doc.splitTextToSize(sanitize(`Q${idx + 1}. ${q.question}`), textMaxW)
+      const uLines: string[] = doc.splitTextToSize(sanitize(userAnsText), textMaxW)
+      const cLines: string[] = doc.splitTextToSize(sanitize(correctAnsText), textMaxW)
+      const eLines: string[] = needsExplanation
+        ? doc.splitTextToSize(sanitize(`${expPrefix}${q.shortcutExplanation}`), textMaxW)
+        : []
+
+      const lineH = 4.4
+      const boxH =
+        11 +
+        qLines.length * lineH +
+        3 +
+        uLines.length * lineH +
+        2.5 +
+        cLines.length * lineH +
+        (eLines.length > 0 ? 4 + eLines.length * lineH : 0) +
+        6
+
+      if (y + boxH > pageBottom) {
+        doc.addPage()
+        y = 18
+      }
+
+      // Question Card
+      doc.setFillColor(248, 250, 252)
+      doc.setDrawColor(isRight ? 16 : 153, isRight ? 185 : 27, isRight ? 129 : 27)
+      doc.setLineWidth(0.5)
+      doc.roundedRect(x, y, boxW, boxH, 3, 3, 'FD')
+
+      let cy = y + 7
+      doc.setFont('helvetica', 'bold')
+      doc.setFontSize(8.5)
+      doc.setTextColor(77, 72, 230)
+      doc.text(sanitize(`Q${idx + 1} | ${q.topic}${isFlagged ? '  [FLAGGED FOR DOUBT]' : ''}`), x + 6, cy)
+      doc.setTextColor(isRight ? 5 : 153, isRight ? 150 : 27, isRight ? 105 : 27)
+      doc.text(statusLabel, x + boxW - 6, cy, { align: 'right' })
+
+      cy += 5.5
+      doc.setFont('helvetica', 'bold')
+      doc.setFontSize(9)
+      doc.setTextColor(15, 23, 42)
+      doc.text(qLines, x + 6, cy)
+      cy += qLines.length * lineH + 2.5
+
+      doc.setFont('helvetica', 'normal')
+      doc.setFontSize(8.5)
+      doc.setTextColor(71, 85, 105)
+      doc.text(uLines, x + 6, cy)
+      cy += uLines.length * lineH + 2
+
+      // Highlighted Correct Answer Strip
+      doc.setFillColor(236, 253, 245)
+      doc.roundedRect(x + 5, cy - 3.4, boxW - 10, cLines.length * lineH + 2.5, 1.5, 1.5, 'F')
+      doc.setFont('helvetica', 'bold')
+      doc.setTextColor(4, 120, 87)
+      doc.text(cLines, x + 7, cy)
+      cy += cLines.length * lineH + 3.5
+
+      if (eLines.length > 0) {
+        doc.setFont('helvetica', 'normal')
+        doc.setFontSize(8.3)
+        doc.setTextColor(30, 41, 59)
+        doc.text(eLines, x + 6, cy)
+      }
+
+      y += boxH + 6
+    })
+
+    appendCreatorBackPage(doc)
+
+    const totalPages = doc.getNumberOfPages()
+    for (let p = 1; p <= totalPages; p++) {
+      doc.setPage(p)
+      doc.setFont('helvetica', 'normal')
+      doc.setFontSize(8)
+      doc.setTextColor(148, 163, 184)
+      doc.text(`AETHERCV AI - Mock Test Report  |  Page ${p} of ${totalPages}`, 14, 290)
+    }
+
+    if (openInTab) {
+      const blobUrl = URL.createObjectURL(doc.output('blob'))
+      window.open(blobUrl, '_blank', 'noopener,noreferrer')
+    } else {
+      doc.save('aethercv-mock-test-report.pdf')
+    }
   }
 
   const formatClock = (sec: number) => {
@@ -1502,17 +1683,21 @@ export default function AptitudePrepClient() {
                   })}
                 </div>
 
-                <div className="flex items-center justify-between pt-2">
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
                   <button
                     type="button"
-                    disabled={mockIndex === 0}
-                    onClick={() => {
-                      setMockIndex((i) => Math.max(0, i - 1))
-                      setMockQuestionTimer(59)
-                    }}
-                    className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#111D34] text-slate-300 border border-blue-500/20 disabled:opacity-40"
+                    onClick={() => toggleFlagMockQuestion(mockQuestions[mockIndex].id)}
+                    className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold border transition-all ${
+                      mockFlaggedIds.includes(mockQuestions[mockIndex].id)
+                        ? 'bg-amber-500/20 border-amber-400 text-amber-200'
+                        : 'bg-[#111D34] text-slate-300 border-blue-500/25 hover:border-blue-400'
+                    }`}
+                    title="Flag this question if you have a doubt — detailed explanation will be highlighted in your final report"
                   >
-                    Previous
+                    <Bookmark className="w-3.5 h-3.5" />
+                    {mockFlaggedIds.includes(mockQuestions[mockIndex].id)
+                      ? 'Flagged for Doubt'
+                      : 'Flag / Bookmark Question'}
                   </button>
                   {mockIndex < mockQuestions.length - 1 ? (
                     <button
@@ -1523,7 +1708,7 @@ export default function AptitudePrepClient() {
                       }}
                       className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-[#4D48E6] to-[#2662EB] text-white"
                     >
-                      Next <ArrowRight className="w-3.5 h-3.5" />
+                      Next Question <ArrowRight className="w-3.5 h-3.5" />
                     </button>
                   ) : (
                     <button
@@ -1545,64 +1730,127 @@ export default function AptitudePrepClient() {
                     (q) => mockAnswers[q.id] === q.correctIndex
                   ).length
                   const pct = Math.round((correctCount / Math.max(1, mockQuestions.length)) * 100)
+                  const focusTopics = Array.from(
+                    new Set(
+                      mockQuestions
+                        .filter((q) => mockAnswers[q.id] !== q.correctIndex || mockFlaggedIds.includes(q.id))
+                        .map((q) => q.topic)
+                    )
+                  )
                   return (
-                    <div className="rounded-2xl bg-[#0C162B]/90 border border-emerald-400/35 p-6 flex flex-wrap items-center justify-between gap-4">
-                      <div className="space-y-1">
-                        <div className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-300 uppercase">
-                          <Award className="w-4 h-4" /> {difficulty} Mode Mock Test Completed
+                    <div className="space-y-3">
+                      <div className="rounded-2xl bg-[#0C162B]/90 border border-emerald-400/35 p-6 flex flex-wrap items-center justify-between gap-4">
+                        <div className="space-y-1">
+                          <div className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-300 uppercase">
+                            <Award className="w-4 h-4" /> {difficulty} Mode Mock Test Completed
+                          </div>
+                          <div className="text-2xl sm:text-3xl font-extrabold text-white">
+                            {correctCount} / {mockQuestions.length} Correct ({pct}%)
+                          </div>
+                          <div className="text-xs text-slate-400">
+                            Flagged for Doubt: <strong className="text-sky-300">{mockFlaggedIds.length}</strong>
+                          </div>
                         </div>
-                        <div className="text-2xl sm:text-3xl font-extrabold text-white">
-                          {correctCount} / {mockQuestions.length} Correct ({pct}%)
+                        <div className="flex flex-wrap gap-2">
+                          <button
+                            type="button"
+                            onClick={() => handleExportMockReportPdf(false)}
+                            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold bg-gradient-to-r from-[#4D48E6] to-[#2662EB] text-white"
+                          >
+                            <Download className="w-3.5 h-3.5" /> Download Report PDF
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleExportMockReportPdf(true)}
+                            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-semibold bg-[#111D34] text-sky-300 border border-blue-500/30 hover:border-blue-400"
+                          >
+                            <ExternalLink className="w-3.5 h-3.5" /> Open Report Directly
+                          </button>
+                          <button
+                            type="button"
+                            onClick={startUnlimitedMockTest}
+                            className="px-4 py-2.5 rounded-xl text-xs font-semibold bg-[#111D34] text-slate-200 border border-blue-500/25"
+                          >
+                            New Mock Test
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setMockPhase('setup')}
+                            className="px-4 py-2.5 rounded-xl text-xs font-semibold bg-[#111D34] text-slate-200 border border-blue-500/25"
+                          >
+                            Change Mode
+                          </button>
                         </div>
                       </div>
-                      <div className="flex flex-wrap gap-2">
-                        <button
-                          type="button"
-                          onClick={startUnlimitedMockTest}
-                          className="px-4 py-2.5 rounded-xl text-xs font-bold bg-gradient-to-r from-[#4D48E6] to-[#2662EB] text-white"
-                        >
-                          Generate New Mock Test
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setMockPhase('setup')}
-                          className="px-4 py-2.5 rounded-xl text-xs font-semibold bg-[#111D34] text-slate-200 border border-blue-500/25"
-                        >
-                          Change Difficulty
-                        </button>
-                      </div>
+
+                      {focusTopics.length > 0 && (
+                        <div className="rounded-2xl bg-[#0C162B]/90 border border-amber-400/35 p-4 space-y-2">
+                          <div className="text-xs font-bold uppercase tracking-wider text-amber-300">
+                            Topics to Focus On (Wrong / Unanswered / Flagged)
+                          </div>
+                          <div className="flex flex-wrap gap-1.5">
+                            {focusTopics.map((t) => (
+                              <span
+                                key={t}
+                                className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-[#111D34] text-sky-300 border border-blue-500/25"
+                              >
+                                {t}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      )}
                     </div>
                   )
                 })()}
 
-                {/* Detailed Review with Explanations */}
+                {/* Detailed Review with Highlighted Correct Answers & Deep Explanations for Wrong + Flagged */}
                 <div className="space-y-3">
                   {mockQuestions.map((q, idx) => {
                     const userAns = mockAnswers[q.id]
                     const isRight = userAns === q.correctIndex
+                    const isFlagged = mockFlaggedIds.includes(q.id)
                     return (
                       <div
                         key={q.id}
-                        className={`rounded-2xl p-5 border space-y-2 ${
+                        className={`rounded-2xl p-5 border space-y-2.5 ${
                           isRight
                             ? 'bg-emerald-500/10 border-emerald-400/30'
                             : 'bg-[#0C162B]/90 border-amber-400/35'
                         }`}
                       >
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="font-mono font-bold text-sky-300">Q{idx + 1} · {q.topic}</span>
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                          <div className="flex items-center gap-2">
+                            <span className="font-mono font-bold text-sky-300">Q{idx + 1} · {q.topic}</span>
+                            {isFlagged && (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-200 border border-amber-400/40">
+                                <Flag className="w-3 h-3" /> Flagged for Doubt
+                              </span>
+                            )}
+                          </div>
                           <span className={`font-bold ${isRight ? 'text-emerald-300' : 'text-amber-300'}`}>
-                            {isRight ? 'Correct' : userAns === undefined ? 'Unanswered' : 'Incorrect'}
+                            {isRight ? 'Correct' : userAns === undefined ? 'Unanswered / Timed Out' : 'Incorrect'}
                           </span>
                         </div>
                         <p className="text-sm font-semibold text-white">{q.question}</p>
-                        <div className="text-xs text-emerald-300 font-semibold">
-                          Correct Answer: {String.fromCharCode(65 + q.correctIndex)}. {q.options[q.correctIndex]}
+                        <div className="text-xs text-slate-300">
+                          <strong>Your Answer:</strong>{' '}
+                          {userAns === undefined
+                            ? 'Not Attempted'
+                            : `${String.fromCharCode(65 + userAns)}. ${q.options[userAns]}`}
                         </div>
-                        {!isRight && (
-                          <p className="text-xs text-slate-200 pt-1">
-                            <strong className="text-sky-300">Why &amp; How:</strong> {q.shortcutExplanation}
-                          </p>
+                        <div className="inline-block px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-xs text-emerald-200 font-bold">
+                          Highlighted Correct Answer: {String.fromCharCode(65 + q.correctIndex)}. {q.options[q.correctIndex]}
+                        </div>
+                        {(!isRight || isFlagged) && (
+                          <div className="p-3.5 rounded-xl bg-[#111D34] border border-blue-500/25 text-xs text-slate-200 leading-relaxed space-y-1">
+                            <div className="font-bold text-sky-300">
+                              {isFlagged
+                                ? 'Flagged Question — Clear Step-by-Step Explanation:'
+                                : 'Why & How (Correct Answer Explanation):'}
+                            </div>
+                            <p>{q.shortcutExplanation}</p>
+                          </div>
                         )}
                       </div>
                     )
