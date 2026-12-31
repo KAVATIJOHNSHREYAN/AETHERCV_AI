@@ -259,14 +259,33 @@ export default function LoginPage() {
         if (data.attendanceData && data.attendanceData.length > 0) {
             // Store in localStorage (preferred for larger data) and Cookie (fallback/middleware)
             // Construct object to match Dashboard expectation (supporting both camelCase and snake_case)
-            const storageData = JSON.stringify({
+            const cleanUser = username.trim() || 'Student'
+            const payloadObj = {
                 attendance_data: data.attendanceData,
-                attendanceData: data.attendanceData,
-                username: username.trim(),
-                studentName: username.trim() || 'Student'
-            });
+                username: cleanUser,
+                studentName: cleanUser
+            };
+            const storageData = JSON.stringify(payloadObj);
             
             localStorage.setItem('attendanceData', storageData);
+            try {
+              const accKey = 'aethercv_erp_saved_accounts_v1';
+              const prevRaw = localStorage.getItem(accKey);
+              const prevList: any[] = prevRaw ? JSON.parse(prevRaw) : [];
+              const filtered = prevList.filter(
+                (a) => a.id !== cleanUser && !(cleanUser !== 'Student' && a.id === 'Student')
+              );
+              const nextList = [
+                {
+                  id: cleanUser,
+                  label: cleanUser,
+                  savedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+                  data: payloadObj,
+                },
+                ...filtered,
+              ].slice(0, 6);
+              localStorage.setItem(accKey, JSON.stringify(nextList));
+            } catch {}
             Cookies.set('attendanceData', storageData, { expires: 1/24 }); // Might fail if too large
             
             // Save preferences
