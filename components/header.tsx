@@ -6,7 +6,7 @@ import Image from "next/image"
 import { usePathname } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { ModeToggle } from "@/components/mode-toggle"
-import { Menu, X, Laptop, Smartphone, ChevronDown, Calculator, FileText, SearchCheck, Mail, Linkedin, Github, LogIn, Camera, Sparkles, UserCheck, Target, DollarSign, Globe, Code2, MapPin, Brain, Cpu, Layers } from "lucide-react"
+import { Menu, X, Laptop, Smartphone, ChevronDown, Calculator, FileText, SearchCheck, Mail, Linkedin, Github, LogIn, Camera, Sparkles, UserCheck, Target, DollarSign, Globe, Code2, MapPin, Brain, Cpu, Layers, PanelLeft, StickyNote } from "lucide-react"
 import { motion, AnimatePresence } from "framer-motion"
 import { DeviceCompatibilityModal } from "@/components/device-compatibility-modal"
 
@@ -26,6 +26,7 @@ interface NavGroupItem {
 export default function Header() {
   const [isScrolled, setIsScrolled] = useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [sidebarOpen, setSidebarOpen] = useState(false)
   const [isDeviceModalOpen, setIsDeviceModalOpen] = useState(false)
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null)
   const [mobileExpandedGroup, setMobileExpandedGroup] = useState<string | null>(null)
@@ -71,11 +72,11 @@ export default function Header() {
       subItems: [
         { name: 'AI Interview Prep', href: '/interview-prep', icon: Sparkles, badge: 'Live Mock' },
         { name: 'Aptitude, Reasoning & Verbal', href: '/aptitude-prep', icon: Brain, badge: '98 Topics' },
+        { name: 'CS Fundamentals', href: '/cs-fundamentals', icon: Cpu, badge: 'OS/DBMS/SQL' },
         { name: 'Coding & DSA Optimizer', href: '/coding-profile', icon: Code2, badge: 'DSA' },
         { name: 'Error Log & Flashcards', href: '/revision-deck', icon: Layers, badge: 'Revision' },
       ],
     },
-    { name: 'CS Fundamentals', href: '/cs-fundamentals' },
     { name: 'Notes & Calendar', href: '/notes' },
     {
       name: 'AI Resume Suite',
@@ -118,7 +119,16 @@ export default function Header() {
       }`}
     >
       <div className="container mx-auto px-2 sm:px-4 flex justify-between items-center">
-        <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.5 }}>
+        <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.5 }} className="flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => setSidebarOpen(true)}
+            className="p-2 rounded-xl text-[#9CAEC9] hover:text-white hover:bg-blue-600/20 border border-blue-500/25 transition-all"
+            title="Open Navigation Sidebar"
+            aria-label="Open Navigation Sidebar"
+          >
+            <PanelLeft className="w-4 h-4 text-sky-400" />
+          </button>
           <Link
             href="/"
             className="flex items-center gap-2.5 group"
@@ -157,7 +167,7 @@ export default function Header() {
                       <Link
                         href={group.href}
                         prefetch={false}
-                        className={`text-xs font-semibold px-3 py-1.5 rounded-xl transition-all relative font-outfit ${
+                        className={`text-xs font-semibold px-3 py-1.5 rounded-xl transition-all relative font-outfit whitespace-nowrap inline-block ${
                           isActive
                             ? "bg-gradient-to-r from-[#4F7DFF] to-[#2563EB] text-white shadow-[0_0_15px_rgba(59,130,246,0.35)]"
                             : "text-[#9CAEC9] hover:text-white hover:bg-blue-600/15"
@@ -293,6 +303,111 @@ export default function Header() {
         isOpen={isDeviceModalOpen}
         onClose={() => setIsDeviceModalOpen(false)}
       />
+
+      {/* Slide-Over Navigation Sidebar (Desktop & Mobile) */}
+      <AnimatePresence>
+        {sidebarOpen && (
+          <>
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setSidebarOpen(false)}
+              className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[60]"
+            />
+            <motion.aside
+              initial={{ x: -320 }}
+              animate={{ x: 0 }}
+              exit={{ x: -320 }}
+              transition={{ type: 'spring', stiffness: 320, damping: 32 }}
+              className="fixed top-0 left-0 h-screen w-80 max-w-[85vw] bg-[#0C162B] border-r border-blue-500/25 shadow-2xl z-[70] flex flex-col"
+            >
+              <div className="p-4 border-b border-blue-500/20 flex items-center justify-between">
+                <div className="flex items-center gap-2.5">
+                  <Image
+                    src="/aethercv-logo.png"
+                    alt="AETHERCV AI"
+                    width={32}
+                    height={32}
+                    className="h-8 w-8 rounded-full object-cover border border-blue-400/40"
+                    unoptimized
+                  />
+                  <span className="font-poppins font-bold text-sm text-white">
+                    AETHERCV <span className="text-sky-400">AI</span>
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSidebarOpen(false)}
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-blue-600/20"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="flex-1 overflow-y-auto p-3 space-y-4">
+                {navigationGroups.map((group) => {
+                  if (group.href) {
+                    const isActive = pathname === group.href
+                    return (
+                      <Link
+                        key={group.name}
+                        href={group.href}
+                        prefetch={false}
+                        onClick={() => setSidebarOpen(false)}
+                        className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-bold transition-all ${
+                          isActive
+                            ? 'bg-gradient-to-r from-[#4F7DFF] to-[#2563EB] text-white'
+                            : 'text-slate-200 hover:bg-blue-600/15'
+                        }`}
+                      >
+                        {group.name === 'Notes & Calendar' && <StickyNote className="w-4 h-4 text-sky-400" />}
+                        <span>{group.name}</span>
+                      </Link>
+                    )
+                  }
+                  return (
+                    <div key={group.name} className="space-y-1">
+                      <div className="px-3 text-[10px] font-mono font-bold uppercase tracking-wider text-sky-300/80">
+                        {group.name}
+                      </div>
+                      <div className="space-y-1">
+                        {group.subItems?.map((sub) => {
+                          const IconComponent = sub.icon
+                          const isSubActive = pathname === sub.href
+                          return (
+                            <Link
+                              key={sub.name}
+                              href={sub.href}
+                              prefetch={false}
+                              onClick={() => setSidebarOpen(false)}
+                              className={`flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition-all ${
+                                isSubActive
+                                  ? 'bg-blue-600/25 text-white border border-blue-500/35'
+                                  : 'text-[#9CAEC9] hover:text-white hover:bg-blue-600/15'
+                              }`}
+                            >
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                {IconComponent && <IconComponent className="w-3.5 h-3.5 text-sky-400 shrink-0" />}
+                                <span className="truncate">{sub.name}</span>
+                              </div>
+                              {sub.badge && (
+                                <span className="text-[10px] px-2 py-0.5 rounded-full bg-blue-500/15 text-sky-300 font-mono shrink-0">
+                                  {sub.badge}
+                                </span>
+                              )}
+                            </Link>
+                          )
+                        })}
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            </motion.aside>
+          </>
+        )}
+      </AnimatePresence>
 
       {/* Mobile Menu with Expandable Sub-Groups */}
       <AnimatePresence>
