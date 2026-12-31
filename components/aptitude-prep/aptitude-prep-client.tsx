@@ -352,26 +352,26 @@ export default function AptitudePrepClient() {
     doc.roundedRect(16, 70, 178, 42, 5, 5, 'FD')
 
     doc.setFont('helvetica', 'bold')
-    doc.setFontSize(10)
+    doc.setFontSize(9.5)
     doc.setTextColor(100, 116, 139)
-    doc.text('OVERALL ACCURACY', 28, 84)
-    doc.setFontSize(28)
+    doc.text('OVERALL ACCURACY', 46, 84, { align: 'center' })
+    doc.setFontSize(26)
     doc.setTextColor(15, 23, 42)
-    doc.text(`${pct}%`, 28, 101)
+    doc.text(`${pct}%`, 46, 100, { align: 'center' })
 
-    doc.setFontSize(10)
+    doc.setFontSize(9.5)
     doc.setTextColor(100, 116, 139)
-    doc.text('SCORE', 92, 84)
+    doc.text('SCORE', 105, 84, { align: 'center' })
     doc.setFontSize(24)
     doc.setTextColor(37, 99, 235)
-    doc.text(`${correctCount} / ${mockQuestions.length}`, 92, 101)
+    doc.text(`${correctCount} / ${mockQuestions.length}`, 105, 100, { align: 'center' })
 
-    doc.setFontSize(10)
+    doc.setFontSize(9.5)
     doc.setTextColor(100, 116, 139)
-    doc.text('GRADE', 152, 84)
-    doc.setFontSize(22)
+    doc.text('GRADE', 164, 84, { align: 'center' })
+    doc.setFontSize(grade.length > 3 ? 14.5 : 24)
     doc.setTextColor(pct >= 60 ? 5 : 153, pct >= 60 ? 150 : 27, pct >= 60 ? 105 : 27)
-    doc.text(grade, 152, 101)
+    doc.text(grade, 164, 100, { align: 'center' })
 
     // 4-Stat Breakdown Row
     const stats = [
