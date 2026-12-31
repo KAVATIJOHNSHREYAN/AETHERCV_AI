@@ -6,7 +6,7 @@ import Image from "next/image"
 import { usePathname } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { ModeToggle } from "@/components/mode-toggle"
-import { Menu, X, Laptop, Smartphone, ChevronDown, Calculator, FileText, SearchCheck, Mail, Linkedin, Github, LogIn, Camera, Sparkles, UserCheck, Target, DollarSign, Globe, Code2, MapPin, Brain } from "lucide-react"
+import { Menu, X, Laptop, Smartphone, ChevronDown, Calculator, FileText, SearchCheck, Mail, Linkedin, Github, LogIn, Camera, Sparkles, UserCheck, Target, DollarSign, Globe, Code2, MapPin, Brain, Cpu, Layers } from "lucide-react"
 import { motion, AnimatePresence } from "framer-motion"
 import { DeviceCompatibilityModal } from "@/components/device-compatibility-modal"
 
@@ -70,10 +70,12 @@ export default function Header() {
       name: 'Interview Preparation',
       subItems: [
         { name: 'AI Interview Prep', href: '/interview-prep', icon: Sparkles, badge: 'Live Mock' },
-        { name: 'Aptitude, Reasoning & Verbal', href: '/aptitude-prep', icon: Brain, badge: 'Tricks' },
+        { name: 'Aptitude, Reasoning & Verbal', href: '/aptitude-prep', icon: Brain, badge: '98 Topics' },
         { name: 'Coding & DSA Optimizer', href: '/coding-profile', icon: Code2, badge: 'DSA' },
+        { name: 'Error Log & Flashcards', href: '/revision-deck', icon: Layers, badge: 'Revision' },
       ],
     },
+    { name: 'CS Fundamentals', href: '/cs-fundamentals' },
     {
       name: 'AI Resume Suite',
       subItems: [

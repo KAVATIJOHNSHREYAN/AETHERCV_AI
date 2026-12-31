@@ -22,6 +22,7 @@ import {
   QUESTION_TYPE_META,
   generatePracticeQuestion,
 } from '@/lib/aptitude-prep/advanced-generator'
+import { logMistakeToRevisionDeck } from '@/lib/revision-deck/store'
 import {
   ArrowRight,
   Award,
@@ -154,6 +155,20 @@ export default function AptitudePrepClient() {
       }, 650)
     } else {
       setFeedbackState('incorrect')
+      logMistakeToRevisionDeck({
+        source: 'Aptitude',
+        subject: currentQuestion.pillar.toUpperCase(),
+        topic: currentQuestion.topic,
+        question: currentQuestion.question,
+        correctAnswer:
+          currentQuestion.questionType === 'numerical'
+            ? String(currentQuestion.numericAnswer)
+            : currentQuestion.questionType === 'fill-blanks'
+            ? String(currentQuestion.blankAnswer)
+            : `${String.fromCharCode(65 + currentQuestion.correctIndex)}. ${currentQuestion.options[currentQuestion.correctIndex] || ''}`,
+        explanation: currentQuestion.shortcutExplanation,
+        reason: 'wrong',
+      })
       if (tId) {
         setWeakTopicIds((prev) => (prev.includes(tId) ? prev : [...prev, tId]))
         setRevisionTopicIds((prev) => (prev.includes(tId) ? prev : [...prev, tId]))
