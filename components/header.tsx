@@ -64,6 +64,7 @@ export default function Header() {
         { name: 'Simple Calculator', href: '/simple', icon: Calculator },
         { name: 'Screenshot Calculator', href: '/screenshot', icon: Camera, badge: 'OCR' },
         { name: 'ERP Login', href: '/login', icon: LogIn, badge: 'Live ERP' },
+        { name: 'Weekly Timetable', href: '/timetable', icon: MapPin, badge: 'Matrix' },
         { name: 'Exam Seating Room', href: '/exam-portal?tab=exam-seating-room', icon: MapPin, badge: 'Live' },
       ],
     },
@@ -150,16 +151,120 @@ export default function Header() {
           </Link>
         </motion.div>
 
-        {/* Clean Right-Side Controls (All Navigation Lives in the Left Sidebar) */}
+        {/* Desktop Navigation with Dropdown Groups */}
         <div className="hidden md:flex items-center gap-2 lg:gap-3">
-          <button
-            type="button"
-            onClick={() => setSidebarOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-white bg-blue-600/20 hover:bg-blue-600/30 border border-blue-500/30 transition-all"
-          >
-            <PanelLeft className="w-3.5 h-3.5 text-sky-400" />
-            <span>Menu</span>
-          </button>
+          <nav>
+            <ul className="flex items-center gap-1.5 lg:gap-2">
+              {navigationGroups.map((group, index) => {
+                if (group.href) {
+                  const isActive = pathname === group.href
+                  return (
+                    <motion.li
+                      key={group.name}
+                      initial={{ opacity: 0, y: -10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.3, delay: index * 0.05 }}
+                    >
+                      <Link
+                        href={group.href}
+                        prefetch={false}
+                        className={`text-xs font-semibold px-3 py-1.5 rounded-xl transition-all relative font-outfit whitespace-nowrap inline-block ${
+                          isActive
+                            ? "bg-gradient-to-r from-[#4F7DFF] to-[#2563EB] text-white shadow-[0_0_15px_rgba(59,130,246,0.35)]"
+                            : "text-[#9CAEC9] hover:text-white hover:bg-blue-600/15"
+                        }`}
+                      >
+                        {group.name}
+                      </Link>
+                    </motion.li>
+                  )
+                }
+
+                const isGroupActive = group.subItems?.some((sub) => sub.href === pathname)
+                const isOpen = activeDropdown === group.name
+
+                return (
+                  <motion.li
+                    key={group.name}
+                    initial={{ opacity: 0, y: -10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.3, delay: index * 0.05 }}
+                    className="relative"
+                    onMouseEnter={() => handleMouseEnter(group.name)}
+                    onMouseLeave={handleMouseLeave}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setActiveDropdown(isOpen ? null : group.name)}
+                      className={`text-xs font-semibold px-3 py-1.5 rounded-xl transition-all relative font-outfit flex items-center gap-1.5 ${
+                        isGroupActive
+                          ? "bg-gradient-to-r from-[#4F7DFF] to-[#2563EB] text-white shadow-[0_0_15px_rgba(59,130,246,0.35)]"
+                          : isOpen
+                          ? "text-white bg-blue-600/20"
+                          : "text-[#9CAEC9] hover:text-white hover:bg-blue-600/15"
+                      }`}
+                    >
+                      <span>{group.name}</span>
+                      <ChevronDown
+                        className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                          isOpen ? "rotate-180 text-white" : "text-[#9CAEC9]"
+                        }`}
+                      />
+                    </button>
+
+                    <AnimatePresence>
+                      {isOpen && group.subItems && (
+                        <motion.div
+                          initial={{ opacity: 0, y: 6, scale: 0.98 }}
+                          animate={{ opacity: 1, y: 0, scale: 1 }}
+                          exit={{ opacity: 0, y: 4, scale: 0.98 }}
+                          transition={{ duration: 0.15 }}
+                          className="absolute top-full left-0 mt-1.5 w-72 rounded-2xl bg-[#0C162B]/95 backdrop-blur-xl border border-blue-500/25 p-1.5 shadow-[0_12px_35px_rgba(0,0,0,0.55)] z-50"
+                        >
+                          <ul className="flex flex-col gap-1">
+                            {group.subItems.map((sub) => {
+                              const isSubActive = pathname === sub.href
+                              const IconComponent = sub.icon
+                              return (
+                                <li key={sub.name}>
+                                  <Link
+                                    href={sub.href}
+                                    prefetch={false}
+                                    onClick={() => setActiveDropdown(null)}
+                                    className={`px-2.5 py-2 rounded-xl text-xs font-semibold font-outfit transition-all flex items-center justify-between group ${
+                                      isSubActive
+                                        ? "bg-blue-600/25 text-white border border-blue-500/35 shadow-sm"
+                                        : "text-[#9CAEC9] hover:text-white hover:bg-blue-600/15"
+                                    }`}
+                                  >
+                                    <div className="flex items-center gap-2 min-w-0">
+                                      {IconComponent && (
+                                        <IconComponent
+                                          className={`w-3.5 h-3.5 shrink-0 ${
+                                            isSubActive ? "text-sky-400" : "text-[#818cf8] group-hover:text-sky-400"
+                                          }`}
+                                        />
+                                      )}
+                                      <span className="whitespace-nowrap">{sub.name}</span>
+                                    </div>
+                                    {sub.badge && (
+                                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-blue-500/15 text-sky-300 font-mono border border-blue-500/25 whitespace-nowrap shrink-0">
+                                        {sub.badge}
+                                      </span>
+                                    )}
+                                  </Link>
+                                </li>
+                              )
+                            })}
+                          </ul>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </motion.li>
+                )
+              })}
+            </ul>
+          </nav>
 
           <button
             type="button"
