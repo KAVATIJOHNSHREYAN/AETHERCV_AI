@@ -105,24 +105,31 @@ export default function DashboardPage() {
       }
 
       const ltpsKey = keys.find(k => /ltps|structure|periods|l-t-p-s/i.test(k));
-      const attendedKey = keys.find(k => /attended|present/i.test(k));
-      const conductedKey = keys.find(k => /conducted|total|held/i.test(k));
+      const attendedKey =
+        keys.find(k => /total\s*attended/i.test(k)) ||
+        keys.find(k => /attended|present/i.test(k) && !/conducted|absent|percent|%/i.test(k));
+      const conductedKey =
+        keys.find(k => /total\s*conducted/i.test(k)) ||
+        keys.find(k => /conducted|held/i.test(k) && !/attended|present|absent|percent|%/i.test(k)) ||
+        keys.find(k => /total/i.test(k) && !/attended|present|absent|percent|%/i.test(k));
+      const tcbrKey = keys.find(k => /tcbr/i.test(k));
 
       const filtered = parsedData.attendance_data.map((row: any) => ({
         "Course Code": row[codeKey || ''] || '',
         "Course Description": row[descKey || ''] || '',
         "LTPS": row[ltpsKey || ''] || '-',
-        "Total Attended": row[attendedKey || ''] || '',
-        "Total Conducted": row[conductedKey || ''] || ''
+        "Total Attended": row[attendedKey || ''] || '0',
+        "Total Conducted": row[conductedKey || ''] || '0',
+        "TCBR": tcbrKey ? (row[tcbrKey] || '0') : '0',
       }));
       
       setCleanedData(filtered);
 
-      // Group by Course Code and Calculate LTPS
+      // Group by Course Code and Calculate LTPS (matching KL ERP accurately)
       try {
         const groups: { [key: string]: any[] } = {};
         filtered.forEach((item: any) => {
-          const code = item["Course Code"];
+          const code = String(item["Course Code"] || '').trim();
           if (code) {
              if (!groups[code]) groups[code] = [];
              groups[code].push(item);
@@ -141,17 +148,21 @@ export default function DashboardPage() {
           };
 
           items.forEach((item: any) => {
-            const ltpsRaw = (item["LTPS"] || '').toLowerCase().trim();
-            let type = '';
-            if (ltpsRaw.includes('lecture') || ltpsRaw.startsWith('l')) type = 'Lecture';
-            else if (ltpsRaw.includes('tutorial') || ltpsRaw.startsWith('t')) type = 'Tutorial';
-            else if (ltpsRaw.includes('practical') || ltpsRaw.startsWith('p')) type = 'Practical';
-            else if (ltpsRaw.includes('skilling') || ltpsRaw.startsWith('s')) type = 'Skilling';
+            const ltpsRaw = String(item["LTPS"] || '').toLowerCase().trim();
+            let type = 'Lecture';
+            if (ltpsRaw.includes('lecture') || ltpsRaw === 'l' || ltpsRaw.startsWith('l')) type = 'Lecture';
+            else if (ltpsRaw.includes('tutorial') || ltpsRaw === 't' || ltpsRaw.startsWith('t')) type = 'Tutorial';
+            else if (ltpsRaw.includes('practical') || ltpsRaw === 'p' || ltpsRaw.startsWith('p')) type = 'Practical';
+            else if (ltpsRaw.includes('skilling') || ltpsRaw === 's' || ltpsRaw.startsWith('s')) type = 'Skilling';
 
-            if (type && components[type]) {
-               const attended = parseFloat(item["Total Attended"]) || 0;
-               const conducted = parseFloat(item["Total Conducted"]) || 0;
-               components[type].attended += attended;
+            const attended = parseFloat(item["Total Attended"]) || 0;
+            const conducted = parseFloat(item["Total Conducted"]) || 0;
+            const tcbr = parseFloat(item["TCBR"]) || 0;
+
+            if (conducted > 0 && components[type]) {
+               // KL ERP includes TCBR (transferred/on-duty credits) in effective attended hours
+               const effectiveAttended = Math.min(conducted, attended + tcbr);
+               components[type].attended += effectiveAttended;
                components[type].conducted += conducted;
             }
           });
