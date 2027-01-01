@@ -256,7 +256,7 @@ export function UniversalJobRoleSelector({
       )}
 
       {/* Main Trigger Input Field */}
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2 w-full min-w-0">
         <div
           id={id}
           tabIndex={0}
@@ -265,7 +265,7 @@ export function UniversalJobRoleSelector({
           aria-haspopup="listbox"
           onKeyDown={handleKeyDown}
           onClick={() => setIsOpen((prev) => !prev)}
-          className={`flex-1 flex items-center justify-between bg-[#07101F] border rounded-xl px-3.5 py-2.5 text-xs transition cursor-pointer select-none group focus:outline-none focus:ring-1 focus:ring-blue-500 ${
+          className={`flex-1 min-w-0 flex items-center justify-between bg-[#07101F] border rounded-xl px-3.5 py-2.5 text-xs transition cursor-pointer select-none group focus:outline-none focus:ring-1 focus:ring-blue-500 ${
             isOpen
               ? 'border-blue-500 shadow-[0_0_20px_rgba(38,98,235,0.25)] ring-1 ring-blue-500/40'
               : 'border-blue-500/25 hover:border-blue-500/50 hover:bg-[#09152B]'
