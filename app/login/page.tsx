@@ -194,28 +194,22 @@ export default function LoginPage() {
       setAcademicYears(data.academicYears || [])
       setSemesters(data.semesters || [])
       
-      // Set Defaults (Try to pick meaningful defaults)
-      const savedYear = Cookies.get('remember_academic_year')
-      const savedSem = Cookies.get('remember_semester')
-
+      // Default to 2026-2027 & Even Sem (user can still change either dropdown before clicking Get Attendance)
       if (data.academicYears && data.academicYears.length > 0) {
-          const foundYear = savedYear && data.academicYears.find((y: SemesterOption) => y.value === savedYear)
-          if (foundYear) {
-              setSelectedYear(savedYear)
+          const defaultYear2627 = data.academicYears.find((y: SemesterOption) =>
+              y.label.includes('2026-2027') || y.label.includes('2026-27')
+          )
+          if (defaultYear2627) {
+              setSelectedYear(defaultYear2627.value)
           } else {
-              // Default to the last one (usually latest)
               setSelectedYear(data.academicYears[data.academicYears.length - 1].value)
           }
       }
       if (data.semesters && data.semesters.length > 0) {
-          const foundSem = savedSem && data.semesters.find((s: SemesterOption) => s.value === savedSem)
-          if (foundSem) {
-              setSelectedSem(savedSem)
-          } else {
-              // Default to Even sem if available (usually 2), else last one
-              const evenSem = data.semesters.find((s: SemesterOption) => s.label.toLowerCase().includes('even'))
-              setSelectedSem(evenSem ? evenSem.value : data.semesters[data.semesters.length - 1].value)
-          }
+          const evenSem = data.semesters.find((s: SemesterOption) =>
+              s.label.toLowerCase().includes('even')
+          )
+          setSelectedSem(evenSem ? evenSem.value : data.semesters[data.semesters.length - 1].value)
       }
 
       // Move to next step
