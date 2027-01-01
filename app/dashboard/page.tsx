@@ -143,17 +143,17 @@ export default function DashboardPage() {
           const components: any = {
             Lecture: { weight: 1.0, attended: 0, conducted: 0 },
             Tutorial: { weight: 1.0, attended: 0, conducted: 0 },
-            Practical: { weight: 1.0, attended: 0, conducted: 0 },
-            Skilling: { weight: 1.0, attended: 0, conducted: 0 }
+            Practical: { weight: 0.5, attended: 0, conducted: 0 },
+            Skilling: { weight: 0.25, attended: 0, conducted: 0 }
           };
 
           items.forEach((item: any) => {
             const ltpsRaw = String(item["LTPS"] || '').toLowerCase().trim();
             let type = 'Lecture';
             if (ltpsRaw.includes('lecture') || ltpsRaw === 'l' || ltpsRaw.startsWith('l')) type = 'Lecture';
-            else if (ltpsRaw.includes('tutorial') || ltpsRaw === 't' || ltpsRaw.startsWith('t')) type = 'Tutorial';
+            else if (ltpsRaw.includes('tutorial') || ltpsRaw.includes('theor') || ltpsRaw === 't' || ltpsRaw.startsWith('t')) type = 'Tutorial';
             else if (ltpsRaw.includes('practical') || ltpsRaw === 'p' || ltpsRaw.startsWith('p')) type = 'Practical';
-            else if (ltpsRaw.includes('skilling') || ltpsRaw === 's' || ltpsRaw.startsWith('s')) type = 'Skilling';
+            else if (ltpsRaw.includes('skilling') || ltpsRaw.includes('sk') || ltpsRaw === 's' || ltpsRaw.startsWith('s')) type = 'Skilling';
 
             const attended = parseFloat(item["Total Attended"]) || 0;
             const conducted = parseFloat(item["Total Conducted"]) || 0;
@@ -167,17 +167,21 @@ export default function DashboardPage() {
             }
           });
 
-          let weightedSum = 0;
+          // Official KL University LTPS Weighted Hours Formula:
+          // sum(attended * weight) / sum(conducted * weight) * 100
+          let weightedAttended = 0;
+          let weightedConducted = 0;
           let totalWeight = 0;
           
           Object.values(components).forEach((comp: any) => {
               if (comp.conducted > 0) {
-                  weightedSum += (comp.attended / comp.conducted) * comp.weight;
+                  weightedAttended += comp.attended * comp.weight;
+                  weightedConducted += comp.conducted * comp.weight;
                   totalWeight += comp.weight;
               }
           });
 
-          const finalPercentage = totalWeight > 0 ? (weightedSum / totalWeight) * 100 : 0;
+          const finalPercentage = weightedConducted > 0 ? (weightedAttended / weightedConducted) * 100 : 0;
 
           return {
             code,
