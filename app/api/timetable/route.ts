@@ -77,35 +77,33 @@ export async function POST(request: NextRequest) {
       )
     }
 
+    const academicYear = String(body.academicYear || '29')
+    const semesterId = String(body.semesterId || '2')
+
     const cookieHeader = Array.isArray(session.cookies)
-      ? session.cookies.join('; ')
+      ? session.cookies
+          .map((c: any) => (typeof c === 'string' ? c.split(';')[0] : `${c.name}=${c.value}`))
+          .join('; ')
       : typeof session.cookies === 'string'
       ? session.cookies
       : ''
 
-    const candidateUrls = [
-      'https://newerp.kluniversity.in/index.php?r=timetables%2Funiversitymasteracademictimetableview%2Findividualstudenttimetable',
-      'https://newerp.kluniversity.in/index.php?r=studentinfo%2Fstudenttimetable%2Findex',
-    ]
+    const ua =
+      session.userAgent ||
+      'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
 
-    let html = ''
-    for (const url of candidateUrls) {
-      const res = await fetch(url, {
-        headers: {
-          Cookie: cookieHeader,
-          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
-        },
-      })
-      if (res.ok) {
-        const text = await res.text()
-        if (text && !/LoginForm\[username\]/i.test(text) && /<table/i.test(text)) {
-          html = text
-          break
-        }
-      }
-    }
+    const exactUrl = `https://newerp.kluniversity.in/index.php?r=timetables%2Funiversitymasteracademictimetableview%2Findividualstudenttimetableget&UniversityMasterAcademicTimetableView%5Bacademicyear%5D=${encodeURIComponent(academicYear)}&UniversityMasterAcademicTimetableView%5Bsemesterid%5D=${encodeURIComponent(semesterId)}`
 
-    if (!html) {
+    const res = await fetch(exactUrl, {
+      headers: {
+        Cookie: cookieHeader,
+        'User-Agent': ua,
+        Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+      },
+    })
+
+    const html = res.ok ? await res.text() : ''
+    if (!html || /LoginForm\[username\]/i.test(html) || !/<table/i.test(html)) {
       return NextResponse.json(
         {
           success: false,
