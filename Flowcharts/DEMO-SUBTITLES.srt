@@ -1,0 +1,47 @@
+1
+00:00:00,000 --> 00:00:06,500
+Meet AETHERCV AI — an all-in-one academic and placement preparation platform built with Next.js 15 and TypeScript.
+
+2
+00:00:06,500 --> 00:00:13,000
+Instead of jumping across ten different websites, students get every daily college and placement tool in one fast workspace.
+
+3
+00:00:13,000 --> 00:00:20,000
+It features both Midnight Dark Mode and a fresh Light Green theme, with a clean slide-over sidebar for instant navigation.
+
+4
+00:00:20,000 --> 00:00:28,500
+First, the KL University LTPS Attendance and Live ERP Suite — calculate weighted attendance, scan screenshots with OCR, or sync live ERP data.
+
+5
+00:00:28,500 --> 00:00:36,000
+You can even switch between multiple ERP accounts in one click, and check your Exam Seating Room directly inside the portal.
+
+6
+00:00:36,000 --> 00:00:44,500
+Next is our 98-Topic Aptitude, Reasoning, and Verbal Prep Engine — packed with 10-second shortcut tricks, formulas, and a 42-day roadmap PDF.
+
+7
+00:00:44,500 --> 00:00:53,500
+Practice across 7 difficulty levels and 8 interactive question types, or take strict one-way Complex Mode mock tests with a 59-second timer.
+
+8
+00:00:53,500 --> 00:01:02,000
+Every mock test generates a one-question-per-page Official Report Card PDF with step-by-step faculty explanations and mistake diagnosis.
+
+9
+00:01:02,000 --> 00:01:10,000
+We also built Core CS Fundamentals for OS, DBMS, Networks, OOPs, and SQL — plus a Smart Error Log that turns mistakes into flip flashcards.
+
+10
+00:01:10,000 --> 00:01:18,500
+Need interview practice? The Live Voice AI Interviewer speaks questions aloud, listens to your answers, coaches you live, and scores your round.
+
+11
+00:01:18,500 --> 00:01:26,500
+Finally, sync LeetCode, Codeforces, and CodeChef stats, build 1-page ATS resumes, deploy live portfolios to GitHub and Vercel, and keep private PIN-locked notes.
+
+12
+00:01:26,500 --> 00:01:33,000
+Try AETHERCV AI live at aethercv-ai.vercel.app — link in the post!
