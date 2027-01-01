@@ -49,7 +49,7 @@ function getTodayKey(): DayKey {
   return 'MON'
 }
 
-export default function TimetableClient() {
+export default function TimetableClient({ embedded = false }: { embedded?: boolean }) {
   const [viewMode, setViewMode] = useState<'matrix' | 'day'>('matrix')
   const [selectedDay, setSelectedDay] = useState<DayKey>(() => getTodayKey())
   const [savedList, setSavedList] = useState<SavedTimetable[]>([])
@@ -154,8 +154,8 @@ export default function TimetableClient() {
   }, [])
 
   return (
-    <div className="min-h-screen bg-[#07101F] text-slate-100 pt-24 pb-16 px-3 sm:px-6">
-      <div className="max-w-7xl mx-auto space-y-6">
+    <div className={embedded ? 'mt-12 space-y-6' : 'min-h-screen bg-[#07101F] text-slate-100 pt-24 pb-16 px-3 sm:px-6'}>
+      <div className={embedded ? 'space-y-6' : 'max-w-7xl mx-auto space-y-6'}>
         {/* Header */}
         <div className="rounded-2xl bg-[#0C162B]/90 border border-blue-500/20 p-6 space-y-4 shadow-xl">
           <div className="flex flex-wrap items-center justify-between gap-4">

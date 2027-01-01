@@ -9,6 +9,7 @@ import { AlertCircle, CheckCircle2, XCircle, Download, Sparkles, ArrowRight, Use
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { ExportSummaryModal, ExportSummaryModalProps } from "@/components/export-summary-modal"
+import TimetableClient from "@/components/timetable/timetable-client"
 
 export default function DashboardPage() {
   const router = useRouter()
@@ -576,7 +577,8 @@ export default function DashboardPage() {
          </div>
        )}
 
-      {/* Debug Info Toggle Removed */}
+      {/* Embedded Weekly & Day Timetable directly at the bottom of ERP Dashboard */}
+      <TimetableClient embedded />
     </div>
   )
 }

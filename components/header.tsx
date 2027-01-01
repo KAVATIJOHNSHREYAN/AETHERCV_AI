@@ -64,7 +64,6 @@ export default function Header() {
         { name: 'Simple Calculator', href: '/simple', icon: Calculator },
         { name: 'Screenshot Calculator', href: '/screenshot', icon: Camera, badge: 'OCR' },
         { name: 'ERP Login', href: '/login', icon: LogIn, badge: 'Live ERP' },
-        { name: 'Weekly Timetable', href: '/timetable', icon: MapPin, badge: 'Matrix' },
         { name: 'Exam Seating Room', href: '/exam-portal?tab=exam-seating-room', icon: MapPin, badge: 'Live' },
       ],
     },
