@@ -153,19 +153,25 @@
     border-color: rgba(21, 128, 61, 0.2) !important;
   }
 
-  /* Cover all dark page/section backgrounds in light mode */
+  /* Cover ALL dark page/section/card backgrounds across every module in light mode */
   html.light [class*="bg-[#0"],
+  html.light [class*="bg-[#1"],
+  html.light [class*="bg-[#2"],
   html.light [class*="bg-slate-950"],
   html.light [class*="bg-slate-900"],
   html.light [class*="bg-gray-950"],
   html.light [class*="bg-gray-900"],
   html.light [class*="bg-zinc-950"],
   html.light [class*="bg-zinc-900"],
+  html.light [class*="bg-neutral-950"],
+  html.light [class*="bg-neutral-900"],
   html.light [class*="bg-blue-950"],
   html.light [class*="bg-indigo-950"],
+  html.light [class*="bg-emerald-950"],
+  html.light [class*="bg-green-950"],
   html.light [class*="bg-black"] {
-    background-color: #E8F8F0 !important;
-    border-color: rgba(21, 128, 61, 0.18) !important;
+    background-color: #F2FBF6 !important;
+    border-color: rgba(21, 128, 61, 0.22) !important;
   }
 
   /* Elevated cards, modals, dropdowns, panels */
@@ -182,12 +188,14 @@
   html.light [class*="bg-[#162440]"],
   html.light [class*="bg-[#1E293B]"],
   html.light [class*="bg-slate-800"],
-  html.light [class*="bg-gray-800"] {
+  html.light [class*="bg-gray-800"],
+  html.light [class*="bg-zinc-800"],
+  html.light [class*="bg-neutral-800"] {
     background-color: #ECFDF5 !important;
-    border-color: rgba(21, 128, 61, 0.18) !important;
+    border-color: rgba(21, 128, 61, 0.2) !important;
   }
 
-  /* Typography contrast on light green surfaces */
+  /* High-contrast typography across ALL modules in light mode */
   html.light [class*="text-white"] {
     color: #052E16 !important;
   }
@@ -195,16 +203,24 @@
   html.light [class*="text-slate-100"],
   html.light [class*="text-slate-200"],
   html.light [class*="text-gray-100"],
-  html.light [class*="text-gray-200"] {
-    color: #064E3B !important;
+  html.light [class*="text-gray-200"],
+  html.light [class*="text-zinc-100"],
+  html.light [class*="text-zinc-200"] {
+    color: #052E16 !important;
   }
 
   html.light [class*="text-slate-300"],
   html.light [class*="text-slate-400"],
+  html.light [class*="text-slate-500"],
   html.light [class*="text-gray-300"],
   html.light [class*="text-gray-400"],
+  html.light [class*="text-gray-500"],
+  html.light [class*="text-zinc-300"],
+  html.light [class*="text-zinc-400"],
+  html.light [class*="text-neutral-300"],
+  html.light [class*="text-neutral-400"],
   html.light [class*="text-[#9CAEC9]"] {
-    color: #1E5631 !important;
+    color: #14532D !important;
   }
 
   html.light [class*="text-sky-300"],
@@ -214,7 +230,17 @@
   html.light [class*="text-indigo-300"],
   html.light [class*="text-indigo-400"],
   html.light [class*="text-cyan-300"],
-  html.light [class*="text-cyan-400"] {
+  html.light [class*="text-cyan-400"],
+  html.light [class*="text-emerald-200"],
+  html.light [class*="text-emerald-300"],
+  html.light [class*="text-emerald-400"],
+  html.light [class*="text-green-200"],
+  html.light [class*="text-green-300"],
+  html.light [class*="text-green-400"],
+  html.light [class*="text-purple-300"],
+  html.light [class*="text-purple-400"],
+  html.light [class*="text-violet-300"],
+  html.light [class*="text-violet-400"] {
     color: #15803D !important;
   }
 
