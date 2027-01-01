@@ -142,9 +142,9 @@ export default function DashboardPage() {
           
           const components: any = {
             Lecture: { weight: 1.0, attended: 0, conducted: 0 },
-            Tutorial: { weight: 0.25, attended: 0, conducted: 0 },
-            Practical: { weight: 0.5, attended: 0, conducted: 0 },
-            Skilling: { weight: 0.25, attended: 0, conducted: 0 }
+            Tutorial: { weight: 1.0, attended: 0, conducted: 0 },
+            Practical: { weight: 1.0, attended: 0, conducted: 0 },
+            Skilling: { weight: 1.0, attended: 0, conducted: 0 }
           };
 
           items.forEach((item: any) => {
